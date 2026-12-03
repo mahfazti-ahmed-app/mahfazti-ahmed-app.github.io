@@ -105,7 +105,7 @@
                         <i class="fa-solid fa-arrow-trend-up"></i>
                     </div>
                     <div class="overflow-hidden">
-                        <div class="text-[11px] text-emerald-300/80 font-semibold">إجمالي الدخل</div>
+                        <div class="text-emerald-300/80 text-base leading-none mb-0.5" aria-label="الدخل"><i class="fa-solid fa-sack-dollar"></i></div>
                         <div class="text-sm font-extrabold text-emerald-400 truncate">
                             <span id="total-income">0</span> <span class="text-[10px]">ج.م</span>
                         </div>
@@ -156,7 +156,7 @@
                     <div>
                         <label for="amount" class="block text-xs font-bold text-slate-600 mb-1.5">المبلغ (بالجنيه المصري)</label>
                         <div class="relative">
-                            <input type="number" id="amount" step="0.01" min="0.01" inputmode="decimal" required placeholder="0.00"
+                            <input type="number" id="amount" step="0.01" min="0.01" inputmode="decimal" placeholder="0.00"
                                 class="w-full bg-slate-50 border-2 border-slate-200 focus:border-slate-900 focus:bg-white rounded-2xl py-3.5 px-4 text-xl font-extrabold text-slate-900 outline-none transition">
                             <span class="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-400">ج.م</span>
                         </div>
@@ -165,7 +165,7 @@
                     <!-- حقل الوصف / البيان -->
                     <div>
                         <label for="description" class="block text-xs font-bold text-slate-600 mb-1.5">البيان / الوصف</label>
-                        <input type="text" id="description" required placeholder="مثال: مواصلات، غداء، فاتورة كهرباء، أتعاب..."
+                        <input type="text" id="description" placeholder="مثال: مواصلات، غداء، فاتورة كهرباء، أتعاب..."
                             class="w-full bg-slate-50 border-2 border-slate-200 focus:border-slate-900 focus:bg-white rounded-2xl py-3 px-4 text-sm font-semibold text-slate-800 outline-none transition">
                     </div>
 
@@ -195,6 +195,19 @@
                             </div>
                             <input type="date" id="date" required
                                 class="w-full bg-slate-50 border-2 border-slate-200 focus:border-slate-900 focus:bg-white rounded-2xl py-2.5 px-3 text-sm font-bold text-slate-800 outline-none transition">
+                        </div>
+                    </div>
+
+                    <!-- تفاصيل / تقسيم المبلغ -->
+                    <div class="bg-slate-50 border-2 border-dashed border-slate-200 rounded-2xl p-3">
+                        <button type="button" onclick="toggleDetails()" class="w-full flex items-center justify-between text-xs font-extrabold text-slate-700">
+                            <span><i class="fa-solid fa-list-ul ml-1"></i> <span id="details-title">تفاصيل المصروف (تقسيم المبلغ على أكتر من بند)</span></span>
+                            <i id="details-chevron" class="fa-solid fa-chevron-down text-slate-400"></i>
+                        </button>
+                        <div id="details-box" class="hidden mt-3 space-y-2">
+                            <div id="details-rows" class="space-y-2"></div>
+                            <button type="button" onclick="addDetailRow()" class="w-full py-2.5 rounded-xl bg-white border border-slate-300 text-xs font-extrabold text-slate-700 btn-press"><i class="fa-solid fa-plus ml-1"></i> إضافة بند</button>
+                            <div class="flex justify-between text-xs font-extrabold text-slate-700 pt-1"><span>إجمالي البنود</span><span><span id="details-sum">0</span> ج.م</span></div>
                         </div>
                     </div>
 
@@ -397,6 +410,9 @@
         // ==========================================
         function setTransactionType(type) {
             currentType = type;
+            const dt = document.getElementById('details-title');
+            if (dt) dt.textContent = type === 'income' ? 'تفاصيل الدخل (من مين / تقسيم المبلغ)' : 'تفاصيل المصروف (تقسيم المبلغ على أكتر من بند)';
+            document.querySelectorAll('#details-rows .det-txt').forEach(i => i.placeholder = type === 'income' ? 'من مين؟ (الجهة / الشخص)' : 'فين؟ / إيه؟ (المكان أو البيان)');
             const btnExpense = document.getElementById('btn-type-expense');
             const btnIncome = document.getElementById('btn-type-income');
             const submitBtn = document.getElementById('submit-btn');
@@ -423,6 +439,40 @@
             }
         }
 
+
+        // ---- تفاصيل المعاملة (بنود) ----
+        function toggleDetails(forceOpen) {
+            const box = document.getElementById('details-box');
+            const open = forceOpen === true ? true : box.classList.contains('hidden');
+            box.classList.toggle('hidden', !open);
+            if (open && !document.querySelector('#details-rows > div')) { addDetailRow(); addDetailRow(); }
+        }
+        function addDetailRow() {
+            const isInc = currentType === 'income';
+            const row = document.createElement('div');
+            row.className = 'flex gap-2 items-center';
+            row.innerHTML = '<input type="number" step="0.01" min="0" inputmode="decimal" placeholder="المبلغ" class="det-amt w-24 shrink-0 bg-white border-2 border-slate-200 rounded-xl py-2 px-2 text-sm font-extrabold outline-none" oninput="updateDetailsSum()">' +
+                '<input type="text" placeholder="' + (isInc ? 'من مين؟ (الجهة / الشخص)' : 'فين؟ / إيه؟ (المكان أو البيان)') + '" class="det-txt flex-1 min-w-0 bg-white border-2 border-slate-200 rounded-xl py-2 px-2 text-sm font-semibold outline-none">' +
+                '<button type="button" onclick="this.parentNode.remove();updateDetailsSum()" class="w-8 h-8 shrink-0 text-slate-400"><i class="fa-solid fa-xmark"></i></button>';
+            document.getElementById('details-rows').appendChild(row);
+        }
+        function readDetailRows() {
+            return [...document.querySelectorAll('#details-rows > div')].map(r => ({
+                amount: parseFloat(r.querySelector('.det-amt').value),
+                text: r.querySelector('.det-txt').value.trim()
+            })).filter(x => !isNaN(x.amount) && x.amount > 0);
+        }
+        function updateDetailsSum() {
+            const sum = readDetailRows().reduce((a, x) => a + x.amount, 0);
+            document.getElementById('details-sum').textContent = formatNumber(sum);
+            if (sum > 0) document.getElementById('amount').value = Math.round(sum * 100) / 100;
+        }
+        function resetDetails() {
+            document.getElementById('details-rows').innerHTML = '';
+            document.getElementById('details-box').classList.add('hidden');
+            document.getElementById('details-sum').textContent = '0';
+        }
+
         function handleAddTransaction(e) {
             e.preventDefault();
 
@@ -431,8 +481,11 @@
             const categoryInput = document.getElementById('category');
             const dateInput = document.getElementById('date');
 
-            const amount = parseFloat(amountInput.value);
-            const description = descInput.value.trim();
+            const items = readDetailRows();
+            let amount = parseFloat(amountInput.value);
+            if (items.length) amount = Math.round(items.reduce((a, x) => a + x.amount, 0) * 100) / 100;
+            let description = descInput.value.trim();
+            if (!description && items.length) description = items.map(x => x.text).filter(Boolean).join('، ') || (currentType === 'income' ? 'دخل' : 'مصروف');
             const category = categoryInput.value;
             const date = dateInput.value || getTodayString();
 
@@ -457,6 +510,7 @@
                 date: date,
                 createdAt: Date.now()
             };
+            if (items.length) newTransaction.items = items;
 
             transactions.unshift(newTransaction);
             saveTransactions();
@@ -465,6 +519,7 @@
             // تفريغ حقلي المبلغ والوصف مع الإبقاء على التاريخ مثبتاً
             amountInput.value = '';
             descInput.value = '';
+            resetDetails();
             
             showToast(currentType === 'expense' ? 'تم تسجيل المصروف بنجاح' : 'تم تسجيل الدخل بنجاح', 'success');
         }
@@ -618,6 +673,7 @@
                                         ${formatDisplayDate(item.date)}
                                     </span>
                                 </div>
+                                ${(item.items && item.items.length) ? `<div class="mt-1.5 space-y-0.5 text-[11px] font-semibold text-slate-500">${item.items.map(x => `<div class="truncate">• <span dir="ltr">${formatNumber(x.amount)}</span> ج.م${x.text ? ' - ' + escapeHTML(x.text) : ''}</div>`).join('')}</div>` : ''}
                             </div>
                         </div>
 
@@ -686,7 +742,7 @@
 
             // إضافة BOM لدعم اللغة العربية بشكل سليم في برنامج Excel
             let csvContent = '\uFEFF';
-            csvContent += 'التاريخ,النوع,التصنيف,البيان / الوصف,المبلغ (ج.م)\n';
+            csvContent += 'التاريخ,النوع,التصنيف,البيان / الوصف,المبلغ (ج.م),التفاصيل\n';
 
             const sorted = [...transactions].sort((a, b) => b.date.localeCompare(a.date));
 
@@ -694,7 +750,8 @@
                 const typeLabel = item.type === 'income' ? 'دخل' : 'مصروف';
                 const cleanDesc = `"${item.description.replace(/"/g, '""')}"`;
                 const cleanCat = `"${item.category.replace(/"/g, '""')}"`;
-                csvContent += `${item.date},${typeLabel},${cleanCat},${cleanDesc},${item.amount}\n`;
+                const det = `"${(item.items || []).map(x => x.amount + (x.text ? ' ' + x.text : '')).join(' | ').replace(/"/g, '""')}"`;
+                csvContent += `${item.date},${typeLabel},${cleanCat},${cleanDesc},${item.amount},${det}\n`;
             });
 
             const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
