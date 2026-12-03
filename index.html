@@ -138,6 +138,7 @@
                 </h2>
 
                 <form id="transaction-form" class="space-y-4">
+                    <div id="edit-banner" class="hidden bg-amber-100 text-amber-800 rounded-2xl px-4 py-2.5 text-xs font-extrabold"><i class="fa-solid fa-pen ml-1"></i> أنت بتعدّل معاملة محفوظة</div>
                     <!-- اختيار النوع (مصروف / دخل) بأزرار كبيرة -->
                     <div class="grid grid-cols-2 gap-3 p-1.5 bg-slate-100 rounded-2xl">
                         <button type="button" id="btn-type-expense" onclick="setTransactionType('expense')"
@@ -217,6 +218,7 @@
                         <i class="fa-solid fa-check-circle"></i>
                         <span>حفظ المصروف</span>
                     </button>
+                    <button type="button" id="cancel-edit-btn" onclick="cancelEdit()" class="hidden w-full py-3 rounded-2xl bg-slate-200 text-slate-700 font-extrabold text-sm btn-press">إلغاء التعديل</button>
                 </form>
             </section>
 
@@ -336,6 +338,7 @@
         let currentType = 'expense'; // 'expense' | 'income'
         let currentFilterType = 'all'; // 'all' | 'expense' | 'income'
         let transactionIdToDelete = null;
+        let editingId = null;
 
         // أيقونات وألوان التصنيفات
         const categoryMeta = {
@@ -440,6 +443,45 @@
         }
 
 
+        // ---- تعديل معاملة محفوظة ----
+        function startEdit(id) {
+            const t = transactions.find(x => x.id === id);
+            if (!t) return;
+            editingId = id;
+            resetDetails();
+            setTransactionType(t.type);
+            document.getElementById('category').value = t.category;
+            document.getElementById('description').value = t.description;
+            document.getElementById('date').value = t.date;
+            document.getElementById('amount').value = t.amount;
+            if (t.items && t.items.length) {
+                toggleDetails(true);
+                document.getElementById('details-rows').innerHTML = '';
+                t.items.forEach(it => {
+                    addDetailRow();
+                    const r = document.querySelector('#details-rows > div:last-child');
+                    r.querySelector('.det-amt').value = it.amount;
+                    r.querySelector('.det-txt').value = it.text || '';
+                });
+                updateDetailsSum();
+            }
+            const sb = document.getElementById('submit-btn');
+            sb.innerHTML = '<i class="fa-solid fa-pen"></i><span>حفظ التعديل</span>';
+            document.getElementById('cancel-edit-btn').classList.remove('hidden');
+            document.getElementById('edit-banner').classList.remove('hidden');
+            document.getElementById('transaction-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        function cancelEdit() {
+            editingId = null;
+            document.getElementById('amount').value = '';
+            document.getElementById('description').value = '';
+            resetDetails();
+            resetToToday();
+            setTransactionType(currentType);
+            document.getElementById('cancel-edit-btn').classList.add('hidden');
+            document.getElementById('edit-banner').classList.add('hidden');
+        }
+
         // ---- تفاصيل المعاملة (بنود) ----
         function toggleDetails(forceOpen) {
             const box = document.getElementById('details-box');
@@ -499,6 +541,22 @@
                 showToast('يرجى كتابة وصف للعملية', 'error');
                 descInput.focus();
                 return;
+            }
+
+            if (editingId) {
+                const idx = transactions.findIndex(t => t.id === editingId);
+                if (idx > -1) {
+                    const old = transactions[idx];
+                    const upd = Object.assign({}, old, { type: currentType, amount: amount, description: description, category: category, date: date });
+                    if (items.length) upd.items = items; else delete upd.items;
+                    transactions[idx] = upd;
+                    saveTransactions();
+                    updateUI();
+                    cancelEdit();
+                    showToast('تم حفظ التعديل', 'success');
+                    return;
+                }
+                editingId = null;
             }
 
             const newTransaction = {
@@ -656,7 +714,7 @@
                 const sign = isExpense ? '-' : '+';
 
                 return `
-                    <div class="bg-white p-3.5 rounded-2xl shadow-xs border border-slate-100 flex items-center justify-between gap-3 transition hover:border-slate-200">
+                    <div onclick="startEdit('${item.id}')" class="bg-white p-3.5 rounded-2xl shadow-xs border border-slate-100 flex items-center justify-between gap-3 transition hover:border-slate-200 cursor-pointer">
                         <div class="flex items-center gap-3 overflow-hidden">
                             <!-- أيقونة التصنيف -->
                             <div class="w-11 h-11 rounded-2xl ${meta.bg} flex items-center justify-center text-lg shrink-0">
@@ -685,7 +743,11 @@
                                 </div>
                                 <div class="text-[10px] font-bold text-slate-400 text-left">ج.م</div>
                             </div>
-                            <button type="button" onclick="askDeleteTransaction('${item.id}')" title="حذف"
+                            <button type="button" onclick="event.stopPropagation();startEdit('${item.id}')" title="تعديل"
+                                class="w-9 h-9 rounded-xl bg-slate-50 hover:bg-amber-50 text-slate-400 hover:text-amber-600 flex items-center justify-center transition btn-press">
+                                <i class="fa-solid fa-pen text-xs"></i>
+                            </button>
+                            <button type="button" onclick="event.stopPropagation();askDeleteTransaction('${item.id}')" title="حذف"
                                 class="w-9 h-9 rounded-xl bg-slate-50 hover:bg-rose-50 text-slate-400 hover:text-rose-600 flex items-center justify-center transition btn-press">
                                 <i class="fa-solid fa-trash-can text-xs"></i>
                             </button>
