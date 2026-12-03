@@ -809,6 +809,43 @@
             }, 2800);
         }
     </script>
+<script>
+/* نسخة احتياطية واسترجاع (مشاركة إلى Google Drive) */
+(function(){
+  var K='my_arabic_wallet_transactions_v1';
+  function toastMsg(m,t){try{showToast(m,t||'success')}catch(e){alert(m)}}
+  window.backupWallet=async function(){
+    var raw=localStorage.getItem(K);
+    if(!raw||raw==='[]'){toastMsg('لا توجد بيانات لعمل نسخة منها','error');return;}
+    var blob=new Blob([JSON.stringify({app:'mahfazti',v:1,key:K,exported:new Date().toISOString(),data:raw})],{type:'application/json'});
+    var d=new Date(),fn='mahfazti-backup-'+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+'.json';
+    var f=new File([blob],fn,{type:'application/json'});
+    try{localStorage.setItem(K+'_last_backup',String(Date.now()))}catch(e){}
+    if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:fn});return;}catch(e){if(e.name==='AbortError')return;}}
+    var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000);
+    toastMsg('اتنزل ملف النسخة في التنزيلات، ارفعه على Drive');
+  };
+  window.restoreWallet=function(){
+    var i=document.createElement('input');i.type='file';i.accept='.json,application/json';
+    i.onchange=async function(){
+      var f=i.files[0];if(!f)return;var o,arr;
+      try{o=JSON.parse(await f.text());arr=JSON.parse(o.data);if(o.app!=='mahfazti'||!Array.isArray(arr))throw 0;}catch(e){toastMsg('الملف ده مش نسخة احتياطية من محفظتي','error');return;}
+      if(!confirm('هيتم استبدال بيانات المحفظة الحالية بنسخة فيها '+arr.length+' عملية. تكمل؟\n(البيانات الحالية بتتحفظ احتياطي جوه الموبايل قبل الاستبدال)'))return;
+      try{var cur=localStorage.getItem(K);if(cur)localStorage.setItem(K+'_before_restore',cur);localStorage.setItem(K,o.data);}catch(e){toastMsg('تعذر الاسترجاع','error');return;}
+      location.reload();
+    };
+    i.click();
+  };
+  function mk(){
+    var b=document.querySelector('button[onclick="exportToCSV()"]');if(!b||document.getElementById('bk-btn'))return;
+    var c='px-3 h-10 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 transition btn-press';
+    var x=document.createElement('button');x.id='bk-btn';x.className=c;x.setAttribute('onclick','backupWallet()');x.title='نسخة احتياطية (Drive)';x.innerHTML='<i class="fa-solid fa-cloud-arrow-up"></i><span>نسخة</span>';
+    var y=document.createElement('button');y.id='rs-btn';y.className=c;y.setAttribute('onclick','restoreWallet()');y.title='استرجاع من نسخة';y.innerHTML='<i class="fa-solid fa-clock-rotate-left"></i><span>استرجاع</span>';
+    b.parentNode.insertBefore(x,b);b.parentNode.insertBefore(y,b);
+  }
+  mk();
+})();
+</script>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js'))}</script>
 </body>
 </html>
