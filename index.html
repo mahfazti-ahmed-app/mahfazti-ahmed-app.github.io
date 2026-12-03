@@ -59,6 +59,101 @@
     </style>
 </head>
 <body class="text-slate-800 antialiased pb-24 select-none">
+<script>
+/* قفل محفظتي: رقم سري + بصمة (قفل راحة، مش تشفير) */
+(function(){
+  var LK='wlock_v1',fails=0,lockedAt=0,unlocked=false,platform=false,te=new TextEncoder();
+  function cfg(){try{return JSON.parse(localStorage.getItem(LK)||'null')}catch(e){return null}}
+  function save(c){localStorage.setItem(LK,JSON.stringify(c))}
+  function b64(u){return btoa(String.fromCharCode.apply(null,u))}
+  function ub(s){return Uint8Array.from(atob(s),function(c){return c.charCodeAt(0)})}
+  async function hash(pin,salt){var k=await crypto.subtle.importKey('raw',te.encode(pin),'PBKDF2',false,['deriveBits']);var b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:salt,iterations:150000,hash:'SHA-256'},k,256);return b64(new Uint8Array(b))}
+  var st=document.createElement('style');
+  st.textContent='#wl{position:fixed;inset:0;z-index:99999;background:#0f172a;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;font-family:Cairo,system-ui,sans-serif}#wl[hidden]{display:none}#wl input{width:100%;max-width:260px;padding:12px;border-radius:14px;border:0;text-align:center;font-size:24px;letter-spacing:6px;color:#000}#wl button{min-width:220px;padding:12px 16px;border-radius:14px;border:0;font-size:16px;font-weight:700;background:#10b981;color:#fff}#wl button.s{background:#334155}#wl small{max-width:330px;opacity:.85;line-height:1.6}#wl .e{color:#fca5a5;min-height:22px}';
+  document.head.appendChild(st);
+  var el=document.createElement('div');el.id='wl';el.hidden=true;document.body.appendChild(el);
+  function $(s){return el.querySelector(s)}
+  async function platformOK(){try{return !!(window.PublicKeyCredential&&PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())}catch(e){return false}}
+  async function bindFP(){
+    var ch=crypto.getRandomValues(new Uint8Array(32)),uid=crypto.getRandomValues(new Uint8Array(16));
+    var cr=await navigator.credentials.create({publicKey:{challenge:ch,rp:{name:'محفظتي'},user:{id:uid,name:'wallet',displayName:'محفظتي'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000}});
+    var c=cfg();c.cred=b64(new Uint8Array(cr.rawId));save(c);
+  }
+  async function askFP(){
+    var c=cfg();if(!c||!c.cred)return false;
+    try{await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{type:'public-key',id:ub(c.cred)}],userVerification:'required',timeout:60000}});return true}catch(e){return false}
+  }
+  function open(){unlocked=true;el.hidden=true;el.innerHTML=''}
+  function showSetup(){
+    el.hidden=false;
+    el.innerHTML='<div style="font-size:48px">🔐</div><h2>قفل محفظتي</h2><small>اختار رقم سري (٤ أرقام على الأقل). هتفتح بيه التطبيق، وتقدر تضيف البصمة كطريقة تانية. <b>احفظ الرقم</b>: لو نسيته ومعندكش بصمة هتحتاج مساعدة لفتح المحفظة.</small><input id="a1" type="password" inputmode="numeric" autocomplete="new-password" placeholder="الرقم السري"><input id="a2" type="password" inputmode="numeric" autocomplete="new-password" placeholder="أعد كتابته"><button id="go">تفعيل القفل</button><div class="e" id="er"></div>';
+    $('#go').onclick=async function(){
+      var a=$('#a1').value,b=$('#a2').value;
+      if(a.length<4)return $('#er').textContent='الرقم السري لازم يكون ٤ أرقام على الأقل';
+      if(a!==b)return $('#er').textContent='الرقمين مش متطابقين';
+      $('#go').disabled=true;var salt=crypto.getRandomValues(new Uint8Array(16));
+      save({s:b64(salt),h:await hash(a,salt),cred:null});unlocked=true;
+      if(await platformOK())showFPOffer();else open();
+    };
+  }
+  function showFPOffer(){
+    el.innerHTML='<div style="font-size:48px">🖐️</div><h2>تضيف البصمة؟</h2><small>تقدر تفتح المحفظة بالبصمة أو بالرقم السري، أي واحد منهم يفتح. البصمة هي بصمة موبايلك نفسها.</small><button id="fp">ربط البصمة</button><button class="s" id="sk">لاحقًا (الرقم السري فقط)</button><div class="e" id="er"></div>';
+    $('#sk').onclick=open;
+    $('#fp').onclick=async function(){try{await bindFP();open();toast2('تم ربط البصمة')}catch(e){$('#er').textContent='ماتمش ربط البصمة. تقدر تجرب تاني من "إعدادات القفل".'}};
+  }
+  async function showLock(){
+    var c=cfg();if(!c)return showSetup();
+    unlocked=false;el.hidden=false;
+    el.innerHTML='<div style="font-size:48px">🔒</div><h2>محفظتي</h2><input id="a1" type="password" inputmode="numeric" autocomplete="current-password" placeholder="الرقم السري"><button id="go">فتح</button>'+(c.cred?'<button class="s" id="fp">🖐️ فتح بالبصمة</button>':'')+'<div class="e" id="er"></div>';
+    var go=async function(){
+      var until=+localStorage.getItem('wlock_until')||0;if(Date.now()<until)return $('#er').textContent='محاولات كتير غلط. استنى '+Math.ceil((until-Date.now())/1000)+' ثانية';
+      var p=$('#a1').value;if(!p)return;$('#go').disabled=true;
+      var h=await hash(p,ub(c.s));
+      if(h===c.h){fails=0;open()}else{fails++;if(fails>=5)localStorage.setItem('wlock_until',String(Date.now()+30000*Math.min(fails-4,10)));$('#er').textContent='الرقم السري غلط';$('#go').disabled=false;$('#a1').value=''}
+    };
+    $('#go').onclick=go;$('#a1').onkeydown=function(e){if(e.key==='Enter')go()};
+    if(c.cred){var fp=async function(){if(await askFP())open();else $('#er').textContent='البصمة ماتعرفتش. استخدم الرقم السري.'};$('#fp').onclick=fp;setTimeout(function(){if(!unlocked)fp()},300)}
+  }
+  function toast2(m){try{showToast(m)}catch(e){}}
+  function menu(){
+    var c=cfg();if(!c)return;
+    var d=document.createElement('div');d.id='wl2';d.style.cssText='position:fixed;inset:0;z-index:99990;background:#0007;display:flex;align-items:flex-end';
+    d.innerHTML='<div style="background:#fff;color:#0f172a;width:100%;border-radius:20px 20px 0 0;padding:18px;font-family:Cairo,system-ui,sans-serif;max-width:560px;margin:0 auto"><b>إعدادات القفل</b><p style="font-size:13px;color:#475569;line-height:1.7">القفل بالرقم السري'+(c.cred?' والبصمة (مفعّلة)':' (البصمة غير مفعّلة)')+'. ده قفل راحة وخصوصية على الشاشة، مش تشفير للبيانات.</p><button data-k="lock" style="display:block;width:100%;padding:12px;margin:6px 0;border:0;border-radius:12px;background:#10b981;color:#fff;font-weight:700">🔒 قفل الآن</button><button data-k="fp" style="display:block;width:100%;padding:12px;margin:6px 0;border:0;border-radius:12px;background:#e2e8f0;font-weight:700">'+(c.cred?'🖐️ إلغاء البصمة':'🖐️ تفعيل البصمة')+'</button><button data-k="pin" style="display:block;width:100%;padding:12px;margin:6px 0;border:0;border-radius:12px;background:#e2e8f0;font-weight:700">🔑 تغيير الرقم السري</button><button data-k="x" style="display:block;width:100%;padding:12px;margin:6px 0;border:0;border-radius:12px;background:#fff;color:#64748b">إغلاق</button></div>';
+    document.body.appendChild(d);
+    d.onclick=async function(e){
+      var k=e.target.dataset&&e.target.dataset.k;if(!k&&e.target===d)k='x';if(!k)return;
+      if(k==='x')d.remove();
+      if(k==='lock'){d.remove();showLock()}
+      if(k==='fp'){
+        if(c.cred){c.cred=null;save(c);d.remove();toast2('اتلغت البصمة')}
+        else if(await platformOK()){try{await bindFP();d.remove();toast2('تم ربط البصمة')}catch(er){alert('ماتمش ربط البصمة')}}
+        else alert('البصمة مش متاحة على المتصفح ده. اتأكد إن في بصمة متسجلة على الموبايل وقفل شاشة.');
+      }
+      if(k==='pin'){
+        var o=prompt('الرقم السري الحالي');if(!o)return;
+        if(await hash(o,ub(c.s))!==c.h)return alert('الرقم غلط');
+        var n=prompt('الرقم الجديد (٤ أرقام على الأقل)');if(!n||n.length<4)return alert('قصير');
+        if(prompt('أعد كتابته')!==n)return alert('مش متطابق');
+        var salt=crypto.getRandomValues(new Uint8Array(16));c.s=b64(salt);c.h=await hash(n,salt);save(c);d.remove();toast2('اتغير الرقم السري');
+      }
+    };
+  }
+  window.walletLockMenu=menu;
+  document.addEventListener('visibilitychange',function(){
+    if(document.hidden)lockedAt=Date.now();
+    else if(unlocked&&lockedAt&&Date.now()-lockedAt>60000&&cfg()){showLock()}
+  });
+  function addLink(){
+    if(document.getElementById('wl-link'))return;
+    var d=document.createElement('div');d.id='wl-link';d.style.cssText='text-align:center;padding:4px 0 90px';
+    d.innerHTML='<button onclick="walletLockMenu()" style="font:700 13px Cairo,system-ui,sans-serif;color:#64748b;background:none;border:0;padding:10px">🔒 إعدادات القفل</button>';
+    document.body.appendChild(d);
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',addLink);else addLink();
+  showLock();
+  platformOK().then(function(v){platform=v});
+})();
+</script>
 
     <!-- حاوية التطبيق الرئيسية (بعرض مناسب للهواتف مع توسيط على الشاشات الكبيرة) -->
     <div class="max-w-md mx-auto min-h-screen bg-slate-50 shadow-xl relative flex flex-col">
