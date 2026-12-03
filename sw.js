@@ -1,5 +1,5 @@
-const C='mahfazti-v2';
-const CORE=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png',
+const C='mahfazti-v3';
+const CORE=['./','./index.html','./manifest.webmanifest','./4-icon-192.png','./5-icon-512.png',
 'https://cdn.tailwindcss.com','https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap','https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css'];
 self.addEventListener('install',e=>{e.waitUntil((async()=>{const c=await caches.open(C);await Promise.all(CORE.map(async u=>{try{const r=await fetch(u,{mode:u.startsWith('http')?'no-cors':'same-origin'});await c.put(u,r)}catch(_){}}));self.skipWaiting()})())});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
