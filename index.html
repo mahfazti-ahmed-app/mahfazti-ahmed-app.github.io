@@ -838,9 +838,9 @@
   };
   function mk(){
     var b=document.querySelector('button[onclick="exportToCSV()"]');if(!b||document.getElementById('bk-btn'))return;
-    var c='px-3 h-10 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 transition btn-press';
-    var x=document.createElement('button');x.id='bk-btn';x.className=c;x.setAttribute('onclick','backupWallet()');x.title='نسخة احتياطية (Drive)';x.innerHTML='<i class="fa-solid fa-cloud-arrow-up"></i><span>نسخة</span>';
-    var y=document.createElement('button');y.id='rs-btn';y.className=c;y.setAttribute('onclick','restoreWallet()');y.title='استرجاع من نسخة';y.innerHTML='<i class="fa-solid fa-clock-rotate-left"></i><span>استرجاع</span>';
+    var c='w-10 h-10 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center transition btn-press';
+    var x=document.createElement('button');x.id='bk-btn';x.className=c;x.setAttribute('onclick','backupWallet()');x.title='نسخة احتياطية (Drive)';x.innerHTML='<i class="fa-solid fa-cloud-arrow-up text-sm"></i>';
+    var y=document.createElement('button');y.id='rs-btn';y.className=c;y.setAttribute('onclick','restoreWallet()');y.title='استرجاع من نسخة';y.innerHTML='<i class="fa-solid fa-clock-rotate-left text-sm"></i>';
     b.parentNode.insertBefore(x,b);b.parentNode.insertBefore(y,b);
   }
   mk();
