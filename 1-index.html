@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <!-- إعدادات تطبيق الويب التقدمي (PWA) لإضافته للشاشة الرئيسية للهاتف -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="محفظتي">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#0f172a">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="icon-192.png">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    
+    <title>محفظتي - تسجيل المصاريف والدخل</title>
+    
+    <!-- خط القاهرة وتجوال العربي المريح للقراءة على الموبايل -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- مكتبة Tailwind CSS للتصميم المتجاوب -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- أيقونات FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Cairo', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* تحسينات إضافية لتجربة الهاتف المحمول */
+        body {
+            font-family: 'Cairo', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            background-color: #f1f5f9;
+        }
+        /* إخفاء شريط التمرير مع الحفاظ على التمرير */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* تأثير ضغط الأزرار */
+        .btn-press:active {
+            transform: scale(0.97);
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased pb-24 select-none">
+
+    <!-- حاوية التطبيق الرئيسية (بعرض مناسب للهواتف مع توسيط على الشاشات الكبيرة) -->
+    <div class="max-w-md mx-auto min-h-screen bg-slate-50 shadow-xl relative flex flex-col">
+
+        <!-- الشريط العلوي وبطاقة الملخص المالي -->
+        <header class="bg-slate-900 text-white pt-6 pb-8 px-5 rounded-b-3xl shadow-lg sticky top-0 z-20">
+            <div class="flex justify-between items-center mb-5">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 bg-emerald-500/20 border border-emerald-500/40 rounded-2xl flex items-center justify-center text-emerald-400 text-xl">
+                        <i class="fa-solid fa-wallet"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-lg font-extrabold tracking-wide">محفظتي اليومية</h1>
+                        <p id="header-today-date" class="text-xs text-slate-400 font-medium"></p>
+                    </div>
+                </div>
+                
+                <!-- أزرار التصدير والمساعدة لتثبيت التطبيق -->
+                <div class="flex items-center gap-2">
+                    <button onclick="openInstallModal()" title="تثبيت على الهاتف" class="w-10 h-10 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center transition btn-press">
+                        <i class="fa-solid fa-mobile-screen-button text-sm"></i>
+                    </button>
+                    <button onclick="exportToCSV()" title="تصدير إلى Excel" class="px-3 h-10 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition btn-press">
+                        <i class="fa-solid fa-file-excel"></i>
+                        <span>تصدير</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- بطاقة الرصيد الصافي -->
+            <div class="bg-gradient-to-l from-slate-800 to-slate-800/80 border border-slate-700/80 rounded-2xl p-4 mb-3">
+                <div class="text-xs text-slate-400 font-semibold mb-1">الرصيد الحالي (الصافي)</div>
+                <div class="flex items-baseline gap-1.5">
+                    <span id="net-balance" class="text-3xl font-extrabold tracking-tight text-white">0.00</span>
+                    <span class="text-sm font-bold text-slate-400">ج.م</span>
+                </div>
+            </div>
+
+            <!-- بطاقتا إجمالي الدخل وإجمالي المصاريف -->
+            <div class="grid grid-cols-2 gap-3">
+                <!-- الدخل -->
+                <div class="bg-emerald-950/50 border border-emerald-500/20 rounded-2xl p-3 flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-arrow-trend-up"></i>
+                    </div>
+                    <div class="overflow-hidden">
+                        <div class="text-[11px] text-emerald-300/80 font-semibold">إجمالي الدخل</div>
+                        <div class="text-sm font-extrabold text-emerald-400 truncate">
+                            <span id="total-income">0</span> <span class="text-[10px]">ج.م</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- المصاريف -->
+                <div class="bg-rose-950/50 border border-rose-500/20 rounded-2xl p-3 flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-rose-500/20 text-rose-400 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-arrow-trend-down"></i>
+                    </div>
+                    <div class="overflow-hidden">
+                        <div class="text-[11px] text-rose-300/80 font-semibold">إجمالي المصاريف</div>
+                        <div class="text-sm font-extrabold text-rose-400 truncate">
+                            <span id="total-expense">0</span> <span class="text-[10px]">ج.م</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- المحتوى الرئيسي -->
+        <main class="flex-1 px-4 pt-5 space-y-6">
+
+            <!-- قسم إضافة معاملة جديدة -->
+            <section class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
+                <h2 class="text-base font-extrabold text-slate-800 mb-4 flex items-center gap-2">
+                    <span class="w-2 h-5 bg-slate-900 rounded-full inline-block"></span>
+                    تسجيل حركة جديدة
+                </h2>
+
+                <form id="transaction-form" class="space-y-4">
+                    <!-- اختيار النوع (مصروف / دخل) بأزرار كبيرة -->
+                    <div class="grid grid-cols-2 gap-3 p-1.5 bg-slate-100 rounded-2xl">
+                        <button type="button" id="btn-type-expense" onclick="setTransactionType('expense')"
+                            class="py-3 rounded-xl font-extrabold text-sm flex items-center justify-center gap-2 transition-all bg-rose-600 text-white shadow-md btn-press">
+                            <i class="fa-solid fa-minus-circle"></i>
+                            <span>مصروف</span>
+                        </button>
+                        <button type="button" id="btn-type-income" onclick="setTransactionType('income')"
+                            class="py-3 rounded-xl font-extrabold text-sm flex items-center justify-center gap-2 transition-all text-slate-600 hover:text-slate-900 btn-press">
+                            <i class="fa-solid fa-plus-circle"></i>
+                            <span>دخل</span>
+                        </button>
+                    </div>
+
+                    <!-- حقل المبلغ -->
+                    <div>
+                        <label for="amount" class="block text-xs font-bold text-slate-600 mb-1.5">المبلغ (بالجنيه المصري)</label>
+                        <div class="relative">
+                            <input type="number" id="amount" step="0.01" min="0.01" inputmode="decimal" required placeholder="0.00"
+                                class="w-full bg-slate-50 border-2 border-slate-200 focus:border-slate-900 focus:bg-white rounded-2xl py-3.5 px-4 text-xl font-extrabold text-slate-900 outline-none transition">
+                            <span class="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-400">ج.م</span>
+                        </div>
+                    </div>
+
+                    <!-- حقل الوصف / البيان -->
+                    <div>
+                        <label for="description" class="block text-xs font-bold text-slate-600 mb-1.5">البيان / الوصف</label>
+                        <input type="text" id="description" required placeholder="مثال: مواصلات، غداء، فاتورة كهرباء، أتعاب..."
+                            class="w-full bg-slate-50 border-2 border-slate-200 focus:border-slate-900 focus:bg-white rounded-2xl py-3 px-4 text-sm font-semibold text-slate-800 outline-none transition">
+                    </div>
+
+                    <!-- التصنيف والتاريخ في صف واحد أو متجاوب -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <!-- التصنيف -->
+                        <div>
+                            <label for="category" class="block text-xs font-bold text-slate-600 mb-1.5">التصنيف</label>
+                            <div class="relative">
+                                <select id="category" class="w-full appearance-none bg-slate-50 border-2 border-slate-200 focus:border-slate-900 focus:bg-white rounded-2xl py-3 px-4 text-sm font-bold text-slate-800 outline-none transition">
+                                    <option value="طعام وشراب">🍔 طعام وشراب</option>
+                                    <option value="مواصلات">🚕 مواصلات</option>
+                                    <option value="فواتير">🧾 فواتير</option>
+                                    <option value="مصاريف شخصية">🛍️ مصاريف شخصية</option>
+                                    <option value="عمل/أتعاب">💼 عمل / أتعاب</option>
+                                    <option value="أخرى">📌 أخرى</option>
+                                </select>
+                                <i class="fa-solid fa-chevron-down absolute left-4 top-1/2 -translate-y-1/2 text-xs text-slate-400 pointer-events-none"></i>
+                            </div>
+                        </div>
+
+                        <!-- التاريخ (مثبت تلقائياً على اليوم) -->
+                        <div>
+                            <div class="flex justify-between items-center mb-1.5">
+                                <label for="date" class="text-xs font-bold text-slate-600">التاريخ</label>
+                                <button type="button" onclick="resetToToday()" class="text-[11px] font-bold text-emerald-600 hover:underline">تاريخ اليوم</button>
+                            </div>
+                            <input type="date" id="date" required
+                                class="w-full bg-slate-50 border-2 border-slate-200 focus:border-slate-900 focus:bg-white rounded-2xl py-2.5 px-3 text-sm font-bold text-slate-800 outline-none transition">
+                        </div>
+                    </div>
+
+                    <!-- زر الحفظ الكبير -->
+                    <button type="submit" id="submit-btn"
+                        class="w-full py-4 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-base shadow-lg shadow-rose-600/20 transition flex items-center justify-center gap-2 btn-press mt-2">
+                        <i class="fa-solid fa-check-circle"></i>
+                        <span>حفظ المصروف</span>
+                    </button>
+                </form>
+            </section>
+
+            <!-- قسم سجل المعاملات والتصفية -->
+            <section class="space-y-3 pb-6">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-base font-extrabold text-slate-800 flex items-center gap-2">
+                        <span class="w-2 h-5 bg-emerald-600 rounded-full inline-block"></span>
+                        سجل المعاملات
+                        <span id="transactions-count" class="text-xs bg-slate-200 text-slate-700 px-2 py-0.5 rounded-full font-bold">0</span>
+                    </h2>
+                </div>
+
+                <!-- أدوات التصفية (الكل / الدخل / المصاريف) + البحث بالتاريخ -->
+                <div class="bg-white p-3 rounded-2xl shadow-sm border border-slate-100 space-y-3">
+                    <!-- أزرار تصفية النوع -->
+                    <div class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-xl">
+                        <button type="button" onclick="setFilterType('all')" id="filter-all"
+                            class="py-2 rounded-lg text-xs font-extrabold bg-white text-slate-900 shadow-sm transition">
+                            الكل
+                        </button>
+                        <button type="button" onclick="setFilterType('expense')" id="filter-expense"
+                            class="py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
+                            المصاريف
+                        </button>
+                        <button type="button" onclick="setFilterType('income')" id="filter-income"
+                            class="py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
+                            الدخل
+                        </button>
+                    </div>
+
+                    <!-- البحث / التصفية بالتاريخ -->
+                    <div class="flex items-center gap-2">
+                        <div class="relative flex-1">
+                            <input type="date" id="filter-date" onchange="renderTransactions()"
+                                class="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 px-3 text-xs font-bold text-slate-700 outline-none focus:border-slate-900">
+                        </div>
+                        <button type="button" id="clear-date-filter" onclick="clearDateFilter()" class="hidden px-3 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl text-xs font-bold transition">
+                            إلغاء التاريخ
+                        </button>
+                    </div>
+                </div>
+
+                <!-- قائمة المعاملات -->
+                <div id="transactions-list" class="space-y-2.5">
+                    <!-- يتم توليد العناصر هنا عبر الجافاسكربت -->
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- رسالة تنبيه منبثقة (Toast Notification) -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-2xl text-sm font-bold flex items-center gap-2.5 opacity-0 pointer-events-none transition-all duration-300 translate-y-4 w-max max-w-[90vw]">
+        <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400"></i>
+        <span id="toast-message">تم الحفظ بنجاح</span>
+    </div>
+
+    <!-- نافذة تأكيد الحذف المخصصة (بدلاً من confirm الممنوع) -->
+    <div id="delete-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl text-center space-y-4 animate-fade-in">
+            <div class="w-14 h-14 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center mx-auto text-2xl">
+                <i class="fa-solid fa-trash-can"></i>
+            </div>
+            <div>
+                <h3 class="text-lg font-extrabold text-slate-900">حذف المعاملة؟</h3>
+                <p class="text-xs text-slate-500 mt-1 font-medium">هل أنت متأكد من حذف هذه الحركة؟ لا يمكن التراجع عن هذا الإجراء.</p>
+            </div>
+            <div class="grid grid-cols-2 gap-3 pt-2">
+                <button type="button" onclick="closeDeleteModal()" class="py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">
+                    إلغاء
+                </button>
+                <button type="button" id="confirm-delete-btn" class="py-3 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm shadow-md transition">
+                    نعم، احذف
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة تعليمات التثبيت على الهاتف (PWA) -->
+    <div id="install-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl space-y-4">
+            <div class="flex justify-between items-center">
+                <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-mobile-screen text-emerald-600"></i>
+                    تثبيت التطبيق على هاتفك
+                </h3>
+                <button onclick="closeInstallModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed font-medium">
+                يمكنك إضافة هذا البرنامج لشاشة هاتفك الرئيسية ليفتح كأنه تطبيق مستقل وبدون الحاجة للإنترنت بعد فتحه:
+            </p>
+            <div class="space-y-3 text-xs bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
+                <div>
+                    <span class="font-extrabold text-slate-800 block mb-0.5">📱 هواتف الأندرويد (Chrome):</span>
+                    <span class="text-slate-600">اضغط على النقاط الثلاث (⋮) في أعلى المتصفح، ثم اختر <strong>"الإضافة إلى الشاشة الرئيسية"</strong> أو <strong>"تثبيت التطبيق"</strong>.</span>
+                </div>
+                <div class="border-t border-slate-200 pt-2">
+                    <span class="font-extrabold text-slate-800 block mb-0.5">🍎 هواتف الآيفون (Safari):</span>
+                    <span class="text-slate-600">اضغط على زر المشاركة في الأسفل <i class="fa-solid fa-arrow-up-from-bracket text-blue-500"></i>، ثم اختر <strong>"إضافة إلى الصفحة الرئيسية"</strong>.</span>
+                </div>
+            </div>
+            <button onclick="closeInstallModal()" class="w-full py-3 rounded-2xl bg-slate-900 text-white font-bold text-sm">
+                فهمت، شكراً
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // حالة التطبيق والمتغيرات العامة
+        // ==========================================
+        const STORAGE_KEY = 'my_arabic_wallet_transactions_v1';
+        let transactions = [];
+        let currentType = 'expense'; // 'expense' | 'income'
+        let currentFilterType = 'all'; // 'all' | 'expense' | 'income'
+        let transactionIdToDelete = null;
+
+        // أيقونات وألوان التصنيفات
+        const categoryMeta = {
+            'طعام وشراب': { icon: '🍔', bg: 'bg-amber-100', text: 'text-amber-700' },
+            'مواصلات': { icon: '🚕', bg: 'bg-blue-100', text: 'text-blue-700' },
+            'فواتير': { icon: '🧾', bg: 'bg-purple-100', text: 'text-purple-700' },
+            'مصاريف شخصية': { icon: '🛍️', bg: 'bg-pink-100', text: 'text-pink-700' },
+            'عمل/أتعاب': { icon: '💼', bg: 'bg-emerald-100', text: 'text-emerald-700' },
+            'أخرى': { icon: '📌', bg: 'bg-slate-200', text: 'text-slate-700' }
+        };
+
+        // ==========================================
+        // التهيئة عند تحميل الصفحة
+        // ==========================================
+        document.addEventListener('DOMContentLoaded', () => {
+            loadTransactions();
+            resetToToday();
+            updateHeaderDate();
+            updateUI();
+
+            // مستمع إرسال النموذج
+            document.getElementById('transaction-form').addEventListener('submit', handleAddTransaction);
+
+            // مستمع زر تأكيد الحذف
+            document.getElementById('confirm-delete-btn').addEventListener('click', confirmDeleteTransaction);
+        });
+
+        // الحصول على تاريخ اليوم بصيغة YYYY-MM-DD حسب التوقيت المحلي
+        function getTodayString() {
+            const today = new Date();
+            const year = today.getFullYear();
+            const month = String(today.getMonth() + 1).padStart(2, '0');
+            const day = String(today.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        // تثبيت التاريخ على اليوم الحالي
+        function resetToToday() {
+            document.getElementById('date').value = getTodayString();
+        }
+
+        // عرض تاريخ اليوم بالعربية في الشريط العلوي
+        function updateHeaderDate() {
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            const formatted = new Date().toLocaleDateString('ar-EG', options);
+            document.getElementById('header-today-date').textContent = formatted;
+        }
+
+        // ==========================================
+        // إدارة البيانات (LocalStorage)
+        // ==========================================
+        function loadTransactions() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                transactions = raw ? JSON.parse(raw) : [];
+            } catch (error) {
+                console.error('خطأ في قراءة البيانات:', error);
+                transactions = [];
+            }
+        }
+
+        function saveTransactions() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
+            } catch (error) {
+                showToast('تعذر حفظ البيانات في ذاكرة الهاتف', 'error');
+            }
+        }
+
+        // ==========================================
+        // التفاعل مع نموذج الإدخال
+        // ==========================================
+        function setTransactionType(type) {
+            currentType = type;
+            const btnExpense = document.getElementById('btn-type-expense');
+            const btnIncome = document.getElementById('btn-type-income');
+            const submitBtn = document.getElementById('submit-btn');
+            const categorySelect = document.getElementById('category');
+
+            if (type === 'expense') {
+                btnExpense.className = 'py-3 rounded-xl font-extrabold text-sm flex items-center justify-center gap-2 transition-all bg-rose-600 text-white shadow-md btn-press';
+                btnIncome.className = 'py-3 rounded-xl font-extrabold text-sm flex items-center justify-center gap-2 transition-all text-slate-600 hover:text-slate-900 btn-press';
+                
+                submitBtn.className = 'w-full py-4 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-base shadow-lg shadow-rose-600/20 transition flex items-center justify-center gap-2 btn-press mt-2';
+                submitBtn.innerHTML = '<i class="fa-solid fa-check-circle"></i><span>حفظ المصروف</span>';
+                
+                if (categorySelect.value === 'عمل/أتعاب') {
+                    categorySelect.value = 'طعام وشراب';
+                }
+            } else {
+                btnIncome.className = 'py-3 rounded-xl font-extrabold text-sm flex items-center justify-center gap-2 transition-all bg-emerald-600 text-white shadow-md btn-press';
+                btnExpense.className = 'py-3 rounded-xl font-extrabold text-sm flex items-center justify-center gap-2 transition-all text-slate-600 hover:text-slate-900 btn-press';
+                
+                submitBtn.className = 'w-full py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-base shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2 btn-press mt-2';
+                submitBtn.innerHTML = '<i class="fa-solid fa-check-circle"></i><span>حفظ الدخل</span>';
+                
+                categorySelect.value = 'عمل/أتعاب';
+            }
+        }
+
+        function handleAddTransaction(e) {
+            e.preventDefault();
+
+            const amountInput = document.getElementById('amount');
+            const descInput = document.getElementById('description');
+            const categoryInput = document.getElementById('category');
+            const dateInput = document.getElementById('date');
+
+            const amount = parseFloat(amountInput.value);
+            const description = descInput.value.trim();
+            const category = categoryInput.value;
+            const date = dateInput.value || getTodayString();
+
+            if (isNaN(amount) || amount <= 0) {
+                showToast('يرجى إدخال مبلغ صحيح أكبر من الصفر', 'error');
+                amountInput.focus();
+                return;
+            }
+
+            if (!description) {
+                showToast('يرجى كتابة وصف للعملية', 'error');
+                descInput.focus();
+                return;
+            }
+
+            const newTransaction = {
+                id: Date.now().toString(),
+                type: currentType,
+                amount: amount,
+                description: description,
+                category: category,
+                date: date,
+                createdAt: Date.now()
+            };
+
+            transactions.unshift(newTransaction);
+            saveTransactions();
+            updateUI();
+
+            // تفريغ حقلي المبلغ والوصف مع الإبقاء على التاريخ مثبتاً
+            amountInput.value = '';
+            descInput.value = '';
+            
+            showToast(currentType === 'expense' ? 'تم تسجيل المصروف بنجاح' : 'تم تسجيل الدخل بنجاح', 'success');
+        }
+
+        // ==========================================
+        // تحديث الملخص المالي وقائمة السجل
+        // ==========================================
+        function updateUI() {
+            calculateSummary();
+            renderTransactions();
+        }
+
+        function formatNumber(num) {
+            return num.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+        }
+
+        function calculateSummary() {
+            let totalIncome = 0;
+            let totalExpense = 0;
+
+            transactions.forEach(item => {
+                if (item.type === 'income') {
+                    totalIncome += item.amount;
+                } else {
+                    totalExpense += item.amount;
+                }
+            });
+
+            const netBalance = totalIncome - totalExpense;
+
+            const netEl = document.getElementById('net-balance');
+            netEl.textContent = formatNumber(netBalance);
+            
+            // تلوين الرصيد الصافي حسب الحالة
+            if (netBalance < 0) {
+                netEl.className = 'text-3xl font-extrabold tracking-tight text-rose-400';
+            } else if (netBalance > 0) {
+                netEl.className = 'text-3xl font-extrabold tracking-tight text-emerald-400';
+            } else {
+                netEl.className = 'text-3xl font-extrabold tracking-tight text-white';
+            }
+
+            document.getElementById('total-income').textContent = formatNumber(totalIncome);
+            document.getElementById('total-expense').textContent = formatNumber(totalExpense);
+        }
+
+        // تغيير فلتر النوع
+        function setFilterType(type) {
+            currentFilterType = type;
+
+            ['all', 'expense', 'income'].forEach(t => {
+                const btn = document.getElementById(`filter-${t}`);
+                if (t === type) {
+                    btn.className = 'py-2 rounded-lg text-xs font-extrabold bg-white text-slate-900 shadow-sm transition';
+                } else {
+                    btn.className = 'py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+                }
+            });
+
+            renderTransactions();
+        }
+
+        // مسح فلتر التاريخ
+        function clearDateFilter() {
+            document.getElementById('filter-date').value = '';
+            renderTransactions();
+        }
+
+        // تنسيق التاريخ للعرض بشكل مقروء
+        function formatDisplayDate(dateStr) {
+            const today = getTodayString();
+            if (dateStr === today) return 'اليوم';
+
+            const yesterdayDate = new Date();
+            yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+            const yYear = yesterdayDate.getFullYear();
+            const yMonth = String(yesterdayDate.getMonth() + 1).padStart(2, '0');
+            const yDay = String(yesterdayDate.getDate()).padStart(2, '0');
+            if (dateStr === `${yYear}-${yMonth}-${yDay}`) return 'أمس';
+
+            const parts = dateStr.split('-');
+            if (parts.length === 3) {
+                return `${parts[2]}/${parts[1]}/${parts[0]}`;
+            }
+            return dateStr;
+        }
+
+        // عرض سجل المعاملات
+        function renderTransactions() {
+            const listEl = document.getElementById('transactions-list');
+            const filterDate = document.getElementById('filter-date').value;
+            const clearDateBtn = document.getElementById('clear-date-filter');
+
+            if (filterDate) {
+                clearDateBtn.classList.remove('hidden');
+            } else {
+                clearDateBtn.classList.add('hidden');
+            }
+
+            // ترتيب المعاملات من الأحدث للأقدم حسب التاريخ ثم وقت الإدخال
+            const sorted = [...transactions].sort((a, b) => {
+                if (b.date !== a.date) {
+                    return b.date.localeCompare(a.date);
+                }
+                return (b.createdAt || 0) - (a.createdAt || 0);
+            });
+
+            // تطبيق الفلاتر
+            const filtered = sorted.filter(item => {
+                const matchesType = currentFilterType === 'all' || item.type === currentFilterType;
+                const matchesDate = !filterDate || item.date === filterDate;
+                return matchesType && matchesDate;
+            });
+
+            document.getElementById('transactions-count').textContent = filtered.length;
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = `
+                    <div class="bg-white rounded-3xl p-8 text-center border border-slate-100">
+                        <div class="w-14 h-14 bg-slate-100 text-slate-400 rounded-full flex items-center justify-center mx-auto mb-3 text-2xl">
+                            <i class="fa-solid fa-receipt"></i>
+                        </div>
+                        <p class="text-sm font-extrabold text-slate-700">لا توجد معاملات مسجلة</p>
+                        <p class="text-xs text-slate-400 mt-1">ابدأ بتسجيل مصروفاتك أو دخلك اليومي من النموذج أعلاه</p>
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = filtered.map(item => {
+                const isExpense = item.type === 'expense';
+                const meta = categoryMeta[item.category] || categoryMeta['أخرى'];
+                const amountColor = isExpense ? 'text-rose-600' : 'text-emerald-600';
+                const sign = isExpense ? '-' : '+';
+
+                return `
+                    <div class="bg-white p-3.5 rounded-2xl shadow-xs border border-slate-100 flex items-center justify-between gap-3 transition hover:border-slate-200">
+                        <div class="flex items-center gap-3 overflow-hidden">
+                            <!-- أيقونة التصنيف -->
+                            <div class="w-11 h-11 rounded-2xl ${meta.bg} flex items-center justify-center text-lg shrink-0">
+                                ${meta.icon}
+                            </div>
+                            
+                            <!-- التفاصيل -->
+                            <div class="overflow-hidden">
+                                <div class="text-sm font-extrabold text-slate-800 truncate">${escapeHTML(item.description)}</div>
+                                <div class="flex items-center gap-2 mt-1 text-[11px] font-semibold text-slate-500">
+                                    <span class="bg-slate-100 px-2 py-0.5 rounded-md text-slate-600">${escapeHTML(item.category)}</span>
+                                    <span class="flex items-center gap-1">
+                                        <i class="fa-regular fa-calendar text-[10px]"></i>
+                                        ${formatDisplayDate(item.date)}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- المبلغ وزر الحذف -->
+                        <div class="flex items-center gap-2.5 shrink-0">
+                            <div class="text-left">
+                                <div class="text-sm font-extrabold ${amountColor}" dir="ltr">
+                                    ${sign} ${formatNumber(item.amount)}
+                                </div>
+                                <div class="text-[10px] font-bold text-slate-400 text-left">ج.م</div>
+                            </div>
+                            <button type="button" onclick="askDeleteTransaction('${item.id}')" title="حذف"
+                                class="w-9 h-9 rounded-xl bg-slate-50 hover:bg-rose-50 text-slate-400 hover:text-rose-600 flex items-center justify-center transition btn-press">
+                                <i class="fa-solid fa-trash-can text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // حماية النصوص من حقن HTML
+        function escapeHTML(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // ==========================================
+        // حذف معاملة (باستخدام نافذة التأكيد المخصصة)
+        // ==========================================
+        function askDeleteTransaction(id) {
+            transactionIdToDelete = id;
+            const modal = document.getElementById('delete-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeDeleteModal() {
+            transactionIdToDelete = null;
+            const modal = document.getElementById('delete-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function confirmDeleteTransaction() {
+            if (!transactionIdToDelete) return;
+            transactions = transactions.filter(t => t.id !== transactionIdToDelete);
+            saveTransactions();
+            updateUI();
+            closeDeleteModal();
+            showToast('تم حذف المعاملة', 'info');
+        }
+
+        // ==========================================
+        // تصدير البيانات إلى ملف CSV / Excel
+        // ==========================================
+        function exportToCSV() {
+            if (transactions.length === 0) {
+                showToast('لا توجد بيانات لتصديرها حالياً', 'error');
+                return;
+            }
+
+            // إضافة BOM لدعم اللغة العربية بشكل سليم في برنامج Excel
+            let csvContent = '\uFEFF';
+            csvContent += 'التاريخ,النوع,التصنيف,البيان / الوصف,المبلغ (ج.م)\n';
+
+            const sorted = [...transactions].sort((a, b) => b.date.localeCompare(a.date));
+
+            sorted.forEach(item => {
+                const typeLabel = item.type === 'income' ? 'دخل' : 'مصروف';
+                const cleanDesc = `"${item.description.replace(/"/g, '""')}"`;
+                const cleanCat = `"${item.category.replace(/"/g, '""')}"`;
+                csvContent += `${item.date},${typeLabel},${cleanCat},${cleanDesc},${item.amount}\n`;
+            });
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            
+            link.setAttribute('href', url);
+            link.setAttribute('download', `سجل_المصاريف_${getTodayString()}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            showToast('تم تحميل ملف Excel بنجاح', 'success');
+        }
+
+        // ==========================================
+        // نافذة التثبيت والإشعارات
+        // ==========================================
+        function openInstallModal() {
+            const modal = document.getElementById('install-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeInstallModal() {
+            const modal = document.getElementById('install-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        let toastTimeout;
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-message');
+            const toastIcon = document.getElementById('toast-icon');
+
+            toastMsg.textContent = message;
+
+            if (type === 'error') {
+                toastIcon.className = 'fa-solid fa-circle-exclamation text-rose-400';
+            } else if (type === 'info') {
+                toastIcon.className = 'fa-solid fa-circle-info text-sky-400';
+            } else {
+                toastIcon.className = 'fa-solid fa-circle-check text-emerald-400';
+            }
+
+            toast.classList.remove('opacity-0', 'translate-y-4');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', 'translate-y-4');
+            }, 2800);
+        }
+    </script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js'))}</script>
+</body>
+</html>
