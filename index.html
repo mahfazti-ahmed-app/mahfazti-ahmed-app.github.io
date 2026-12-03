@@ -57,6 +57,7 @@
             transform: scale(0.97);
         }
     </style>
+<style id="hdrfix">header .flex.items-center.gap-2{gap:4px}header .flex.items-center.gap-2>button{width:2rem!important;height:2rem!important;min-width:0!important;padding:0!important;flex:none;border-radius:.75rem}header .flex.items-center.gap-2>button span{display:none}header .flex.items-center.gap-2.5{gap:6px}header .flex.items-center.gap-2.5>div:first-child{width:2rem!important;height:2rem!important;flex:none}header h1{font-size:.9rem!important;white-space:nowrap}</style>
 </head>
 <body class="text-slate-800 antialiased pb-24 select-none">
 <script>
@@ -173,6 +174,9 @@
                 
                 <!-- أزرار التصدير والمساعدة لتثبيت التطبيق -->
                 <div class="flex items-center gap-2">
+                    <button id="eye-btn" onclick="toggleHideIncome()" title="إخفاء الدخل" aria-label="إخفاء الدخل" class="w-10 h-10 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center transition btn-press">
+                        <i id="eye-ic" class="fa-solid fa-eye text-sm"></i>
+                    </button>
                     <button onclick="openInstallModal()" title="تثبيت على الهاتف" class="w-10 h-10 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center transition btn-press">
                         <i class="fa-solid fa-mobile-screen-button text-sm"></i>
                     </button>
@@ -184,7 +188,7 @@
             </div>
 
             <!-- بطاقة الرصيد الصافي -->
-            <div class="bg-gradient-to-l from-slate-800 to-slate-800/80 border border-slate-700/80 rounded-2xl p-4 mb-3">
+            <div id="net-card" class="bg-gradient-to-l from-slate-800 to-slate-800/80 border border-slate-700/80 rounded-2xl p-4 mb-3">
                 <div class="text-xs text-slate-400 font-semibold mb-1">الرصيد الحالي (الصافي)</div>
                 <div class="flex items-baseline gap-1.5">
                     <span id="net-balance" class="text-3xl font-extrabold tracking-tight text-white">0.00</span>
@@ -193,9 +197,10 @@
             </div>
 
             <!-- بطاقتا إجمالي الدخل وإجمالي المصاريف -->
-            <div class="grid grid-cols-2 gap-3">
+            <div id="hid-note" class="hidden text-center text-xs font-bold text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-xl py-1.5 mb-3"><i class="fa-solid fa-eye-slash"></i> الدخل مخفي: بتظهر المصاريف بس</div>
+            <div id="sum-grid" class="grid grid-cols-2 gap-3">
                 <!-- الدخل -->
-                <div class="bg-emerald-950/50 border border-emerald-500/20 rounded-2xl p-3 flex items-center gap-3">
+                <div id="inc-card" class="bg-emerald-950/50 border border-emerald-500/20 rounded-2xl p-3 flex items-center gap-3">
                     <div class="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
                         <i class="fa-solid fa-arrow-trend-up"></i>
                     </div>
@@ -452,6 +457,7 @@
             loadTransactions();
             resetToToday();
             updateHeaderDate();
+            applyHideIncome();
             updateUI();
 
             // مستمع إرسال النموذج
@@ -689,6 +695,21 @@
             return num.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
         }
 
+        let hideInc = localStorage.getItem('hide_income_v1') === '1';
+        function applyHideIncome() {
+            ['net-card', 'inc-card', 'filter-income', 'btn-type-income'].forEach(i => { const e = document.getElementById(i); if (e) e.style.display = hideInc ? 'none' : ''; });
+            document.getElementById('sum-grid').style.gridTemplateColumns = hideInc ? '1fr' : '';
+            document.getElementById('hid-note').classList.toggle('hidden', !hideInc);
+            const b = document.getElementById('eye-btn'); b.className = 'w-10 h-10 rounded-2xl flex items-center justify-center transition btn-press ' + (hideInc ? 'bg-amber-500 text-slate-900' : 'bg-slate-800 hover:bg-slate-700 text-slate-200');
+            document.getElementById('eye-ic').className = 'fa-solid text-sm ' + (hideInc ? 'fa-eye-slash' : 'fa-eye');
+            b.title = hideInc ? 'إظهار الدخل' : 'إخفاء الدخل';
+            if (hideInc) { if (currentType === 'income') setTransactionType('expense'); if (currentFilterType === 'income') setFilterType('all'); }
+        }
+        function toggleHideIncome() {
+            hideInc = !hideInc; localStorage.setItem('hide_income_v1', hideInc ? '1' : '0');
+            applyHideIncome(); updateUI(); showToast(hideInc ? 'الدخل اتخفى' : 'الدخل ظهر', 'success');
+        }
+
         function calculateSummary() {
             let totalIncome = 0;
             let totalExpense = 0;
@@ -717,6 +738,7 @@
 
             document.getElementById('total-income').textContent = formatNumber(totalIncome);
             document.getElementById('total-expense').textContent = formatNumber(totalExpense);
+            if (hideInc) { netEl.textContent = '••••'; document.getElementById('total-income').textContent = '••••'; }
         }
 
         // تغيير فلتر النوع
@@ -784,7 +806,7 @@
             const filtered = sorted.filter(item => {
                 const matchesType = currentFilterType === 'all' || item.type === currentFilterType;
                 const matchesDate = !filterDate || item.date === filterDate;
-                return matchesType && matchesDate;
+                return matchesType && matchesDate && !(hideInc && item.type === 'income');
             });
 
             document.getElementById('transactions-count').textContent = filtered.length;
@@ -901,7 +923,7 @@
             let csvContent = '\uFEFF';
             csvContent += 'التاريخ,النوع,التصنيف,البيان / الوصف,المبلغ (ج.م),التفاصيل\n';
 
-            const sorted = [...transactions].sort((a, b) => b.date.localeCompare(a.date));
+            const sorted = transactions.filter(t => !(hideInc && t.type === 'income')).sort((a, b) => b.date.localeCompare(a.date));
 
             sorted.forEach(item => {
                 const typeLabel = item.type === 'income' ? 'دخل' : 'مصروف';
