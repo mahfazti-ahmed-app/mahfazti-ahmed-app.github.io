@@ -1436,7 +1436,8 @@ main section{background-image:linear-gradient(color-mix(in srgb,#ffffff 78%,tran
 
   /* ---------- لوحة الألوان ---------- */
   function markPresets(){var bs=document.querySelectorAll('.tpreset');for(var i=0;i<bs.length;i++){bs[i].classList.toggle('on',bs[i].getAttribute('data-tp')===cur.p)}}
-  function setPreset(name){if(!PRESETS[name]){return}cur={p:name};applyVars(PRESETS[name]);saveTheme();markPresets()}
+  function syncPickers(){try{var v=curVars();var m={ 'tc-bg':v.bg1,'tc-a':v.rose,'tc-b':v.lav};Object.keys(m).forEach(function(id){var el=document.getElementById(id);if(el&&m[id]){el.value=m[id]}})}catch(e){}}
+  function setPreset(name){if(!PRESETS[name]){return}cur={p:name};applyVars(PRESETS[name]);saveTheme();markPresets();syncPickers()}
   function setCustom(){
     var b=document.getElementById('tc-bg').value,a=document.getElementById('tc-a').value,c2=document.getElementById('tc-b').value;
     var base=curVars();
@@ -1496,4 +1497,4 @@ main section{background-image:linear-gradient(color-mix(in srgb,#ffffff 78%,tran
 })();
 </script>
 </body>
-    </html>
+      </html>
