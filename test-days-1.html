@@ -1205,7 +1205,7 @@ button.btn-press:active{transform:scale(.96)}
       var tot=Math.round((dayExp[d]||0)*100)/100;
       html+='<div class="exp-day" style="background:'+p.bg+';border:1px solid '+p.bd+'40;border-right:4px solid '+p.bd+';color:'+p.fg+'">'
         +'<div class="exp-day-name"><span class="exp-dot" style="background:'+p.bd+'"></span>'+escapeHTML(formatDisplayDate(d))+'</div>'
-        +(V===2?'<div class="exp-day-sum"><span dir="ltr">'+formatNumber(tot)+'</span><span class="exp-cur">ج.م</span></div>':'')
+        +(V===2&&tot>0?'<div class="exp-day-sum"><span dir="ltr">'+formatNumber(tot)+'</span><span class="exp-cur">ج.م</span></div>':'')
         +'</div>';
       filtered.forEach(function(item){if(item.date===d){html+=cardHTML(item,p,tot)}});
     });
