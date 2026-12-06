@@ -16,6 +16,11 @@ linear-gradient(rgba(255,255,255,.7),rgba(255,255,255,0));
 background-size:26px 15px,26px 15px,26px 15px,100% 15px;
 background-position:0 0,9px 0,18px 0,0 0;
 background-repeat:repeat-x,repeat-x,repeat-x,no-repeat}
+html[data-look="winter"] #net-card div{color:#5b7d99!important}
+html[data-look="winter"] #net-card .text-slate-400{color:#6f8fa9!important}
+html[data-look="winter"] #net-balance{color:#16394f!important;text-shadow:0 1px 0 rgba(255,255,255,.9)!important}
+html[data-look="winter"] #mbar .mpill,html[data-look="winter"] #mbar .mprev,html[data-look="winter"] #mbar .tbtn{color:#2a5878!important}
+html[data-look="winter"] header .w-10.h-10{color:#4a86ad!important}
 html[data-look="winter"] header.sticky{background-image:var(--fur),linear-gradient(170deg,#ffffff,#e8f4ff 70%,#f7fcff)!important}
 html[data-look="winter"] #transactions-list>div.tx-card{--cc:#fbfdff!important}
 html[data-look="winter"] .exp-day{--dc:#e8f3ff!important;--dcf:#37668f!important}
