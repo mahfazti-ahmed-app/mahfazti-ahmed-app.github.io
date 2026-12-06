@@ -168,6 +168,7 @@ button.btn-press:active{transform:scale(.96)}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',addLink);else addLink();
   if(cfg()&&tkn()){unlocked=true;el.hidden=true}else{showLock()}
   platformOK().then(function(v){platform=v});
+  window.__wlock={has:function(){var c=cfg();return !!(c&&c.h&&c.s)},hasBio:function(){var c=cfg();return !!(c&&c.cred)},ok:async function(p){var c=cfg();if(!c||!c.h||!c.s)return false;try{var h=await hash(p,ub(c.s));return h===c.h}catch(e){return false}},bio:async function(){try{return await askFP()}catch(e){return false}}};
 })();
 </script>
 
@@ -529,6 +530,7 @@ button.btn-press:active{transform:scale(.96)}
         // ==========================================
         function setTransactionType(type) {
             currentType = type;
+            try{var _tf=document.getElementById('transaction-form');if(_tf)_tf.setAttribute('data-ttype',type);}catch(e){}
             const dt = document.getElementById('details-title');
             if (dt) dt.textContent = type === 'income' ? 'تفاصيل الدخل (من مين / تقسيم المبلغ)' : 'تفاصيل المصروف (تقسيم المبلغ على أكتر من بند)';
             document.querySelectorAll('#details-rows .det-txt').forEach(i => i.placeholder = type === 'income' ? 'من مين؟ (الجهة / الشخص)' : 'فين؟ / إيه؟ (المكان أو البيان)');
@@ -720,9 +722,49 @@ button.btn-press:active{transform:scale(.96)}
             b.title = hideInc ? 'إظهار الدخل' : 'إخفاء الدخل';
             if (hideInc) { if (currentType === 'income') setTransactionType('expense'); if (currentFilterType === 'income') setFilterType('all'); }
         }
+        function revealIncome() {
+            hideInc = false; localStorage.setItem('hide_income_v1', '0');
+            applyHideIncome(); updateUI(); showToast('الدخل ظهر', 'success');
+        }
+        function askRevealPin(cb) {
+            if (document.getElementById('pinq')) return;
+            var w = document.createElement('div'); w.id = 'pinq';
+            w.innerHTML = '<div class="pq-scrim"></div><div class="pq-card"><b>الرقم السري</b>'
+                + '<small>اكتب الرقم السري عشان يظهر الدخل</small>'
+                + '<input id="pq-in" type="password" inputmode="numeric" autocomplete="current-password" placeholder="••••">'
+                + '<div class="pq-e" id="pq-e"></div>'
+                + '<div class="pq-row"><button type="button" id="pq-ok">إظهار</button><button type="button" id="pq-cancel">إلغاء</button></div>'
+                + ((window.__wlock && window.__wlock.hasBio && window.__wlock.hasBio()) ? '<button type="button" id="pq-bio">🖐️ بالبصمة</button>' : '')
+                + '</div>';
+            document.body.appendChild(w);
+            var inp = w.querySelector('#pq-in'), err = w.querySelector('#pq-e');
+            function close(){ w.remove(); }
+            function fail(msg){ err.textContent = msg || 'الرقم غلط، الدخل لسه مخفي'; inp.value = ''; inp.focus(); }
+            async function tryPin(){
+                var p = inp.value;
+                if (!p) { err.textContent = 'اكتب الرقم السري'; return; }
+                var ok = false; try { ok = await window.__wlock.ok(p); } catch(e){}
+                if (ok) { close(); cb(true); } else { fail(); }
+            }
+            w.querySelector('#pq-ok').addEventListener('click', tryPin);
+            w.querySelector('#pq-cancel').addEventListener('click', function(){ close(); cb(false); });
+            w.querySelector('.pq-scrim').addEventListener('click', function(){ close(); cb(false); });
+            var bio = w.querySelector('#pq-bio');
+            if (bio) bio.addEventListener('click', async function(){
+                var ok = false; try { ok = await window.__wlock.bio(); } catch(e){}
+                if (ok) { close(); cb(true); } else { fail('البصمة ماعرفتش تتأكد، جرّب الرقم السري'); }
+            });
+            inp.addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); tryPin(); } });
+            setTimeout(function(){ try { inp.focus(); } catch(e){} }, 60);
+        }
         function toggleHideIncome() {
-            hideInc = !hideInc; localStorage.setItem('hide_income_v1', hideInc ? '1' : '0');
-            applyHideIncome(); updateUI(); showToast(hideInc ? 'الدخل اتخفى' : 'الدخل ظهر', 'success');
+            if (hideInc) {
+                if (!(window.__wlock && window.__wlock.has())) { revealIncome(); return; }
+                askRevealPin(function(ok){ if (ok) revealIncome(); });
+                return;
+            }
+            hideInc = true; localStorage.setItem('hide_income_v1', '1');
+            applyHideIncome(); updateUI(); showToast('الدخل اتخفى', 'success');
         }
 
         function calculateSummary() {
@@ -1500,5 +1542,41 @@ main section{background-image:var(--fur),linear-gradient(170deg,#ffffff,#fdf4fa)
 
 <link rel="stylesheet" href="winter.css?v=4">
 <script src="winter.js?v=4"></script>
+<style id="typecue">
+/* ===== تمييز نوع الحركة (دخل / مصروف) ===== */
+#transaction-form{--tt:#e11d48;--ttl:#be123c;--tts:rgba(225,29,72,.30);--ttb:rgba(225,29,72,.10);--ttc:#b04a6f}
+#transaction-form[data-ttype="income"]{--tt:#059669;--ttl:#047857;--tts:rgba(5,150,105,.30);--ttb:rgba(5,150,105,.10);--ttc:#2f8a6a}
+#transaction-form::before{content:"مصروف";display:inline-flex;align-items:center;justify-content:center;margin:0 0 8px;padding:5px 13px;border-radius:999px;font:800 11.5px Cairo,system-ui,sans-serif;color:#fff;background:linear-gradient(165deg,#f43f5e,#be123c);box-shadow:0 8px 16px -10px rgba(190,18,60,.85)}
+#transaction-form[data-ttype="income"]::before{content:"دخل";background:linear-gradient(165deg,#10b981,#047857);box-shadow:0 8px 16px -10px rgba(4,120,87,.85)}
+#btn-type-expense,#btn-type-income{transition:background .16s ease,color .16s ease,box-shadow .16s ease!important}
+#btn-type-expense:not(.bg-rose-600){background:rgba(255,255,255,.45)!important;color:#b39ab8!important;box-shadow:inset 0 2px 5px rgba(150,110,160,.22)!important;text-shadow:none!important}
+#btn-type-income:not(.bg-emerald-600){background:rgba(255,255,255,.45)!important;color:#9fb0b9!important;box-shadow:inset 0 2px 5px rgba(130,160,180,.22)!important;text-shadow:none!important}
+#btn-type-expense.bg-rose-600{background:linear-gradient(165deg,#f43f5e,#be123c)!important;color:#fff!important;box-shadow:0 12px 22px -12px rgba(190,18,60,.85),0 0 0 3px rgba(244,63,94,.30),inset 0 2px 0 rgba(255,255,255,.35)!important;text-shadow:0 1px 2px rgba(120,10,40,.35)!important}
+#btn-type-income.bg-emerald-600{background:linear-gradient(165deg,#10b981,#047857)!important;color:#fff!important;box-shadow:0 12px 22px -12px rgba(4,120,87,.85),0 0 0 3px rgba(16,185,129,.30),inset 0 2px 0 rgba(255,255,255,.35)!important;text-shadow:0 1px 2px rgba(6,78,59,.35)!important}
+#transaction-form #amount{box-shadow:inset 0 0 0 2px var(--tt),0 0 0 4px var(--ttb)!important}
+#transaction-form #description,#transaction-form #date,#transaction-form #category{box-shadow:inset 0 0 0 1.5px var(--tts),0 0 0 3px var(--ttb)!important}
+#transaction-form label[for="amount"]{color:var(--ttc)!important}
+#transaction-form #submit-btn{background-image:var(--fur),linear-gradient(165deg,#fb7185,#e11d48)!important;color:#fff!important;box-shadow:0 14px 26px -14px rgba(190,18,60,.75),inset 0 3px 6px rgba(255,255,255,.35)!important}
+#transaction-form[data-ttype="income"] #submit-btn{background-image:var(--fur),linear-gradient(165deg,#34d399,#059669)!important;box-shadow:0 14px 26px -14px rgba(4,120,87,.75),inset 0 3px 6px rgba(255,255,255,.35)!important}
+html[data-look="winter"] #btn-type-expense:not(.bg-rose-600){color:#8fa3b8!important}
+html[data-look="winter"] #btn-type-income:not(.bg-emerald-600){color:#7fa0b5!important}
+html[data-look="winter"] #transaction-form{--tt:#e11d48;--ttl:#be123c;--tts:rgba(225,29,72,.26);--ttb:rgba(225,29,72,.08);--ttc:#b04a6f}
+html[data-look="winter"] #transaction-form[data-ttype="income"]{--tt:#059669;--ttl:#047857;--tts:rgba(5,150,105,.26);--ttb:rgba(5,150,105,.08);--ttc:#2f7f68}
+</style>
+<style id="pinqcss">
+#pinq{position:fixed;inset:0;z-index:99998;display:flex;align-items:center;justify-content:center;padding:20px;font-family:Cairo,system-ui,sans-serif}
+#pinq .pq-scrim{position:absolute;inset:0;background:rgba(15,23,42,.52)}
+#pinq .pq-card{position:relative;width:100%;max-width:300px;background:#fff;border-radius:22px;padding:18px;box-shadow:0 24px 50px -20px rgba(15,23,42,.65);text-align:center;color:#1f2937}
+#pinq .pq-card b{display:block;font-size:15px;font-weight:800;margin-bottom:4px}
+#pinq .pq-card small{display:block;font-size:11.5px;color:#6b7280;margin-bottom:10px;line-height:1.5}
+#pinq .pq-card input{width:100%;padding:11px;border-radius:14px;border:2px solid #e5e7eb;text-align:center;font-size:20px;letter-spacing:6px;color:#111;outline:none}
+#pinq .pq-card input:focus{border-color:#0f766e}
+#pinq .pq-e{min-height:18px;color:#dc2626;font-size:11px;font-weight:700;margin-top:6px}
+#pinq .pq-row{display:flex;gap:8px;margin-top:4px}
+#pinq .pq-row button{flex:1;padding:11px;border-radius:14px;border:0;font:800 13px Cairo,system-ui,sans-serif}
+#pinq #pq-ok{background:#0f766e;color:#fff}
+#pinq #pq-cancel{background:#f1f5f9;color:#475569}
+#pinq #pq-bio{margin-top:8px;width:100%;padding:10px;border-radius:14px;border:0;background:#f8fafc;color:#334155;font:800 12px Cairo,system-ui,sans-serif}
+</style>
 </body>
-    </html>
+ </html>
