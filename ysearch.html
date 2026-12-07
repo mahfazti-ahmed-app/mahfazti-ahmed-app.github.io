@@ -1,3 +1,14 @@
+    d.innerHTML='<div class="ws-top"><div class="ws-bar">'
+      +'<button id="ws-close" class="ws-back" type="button" aria-label="رجوع"><i class="fa-solid fa-arrow-right"></i></button>'
+      +'<div class="ws-field"><i class="fa-solid fa-magnifying-glass ws-ic"></i>'
+      +'<input id="ws-q" class="ws-input" type="text" autocomplete="off" placeholder="ابحث باسم عميل أو تصنيف…">'
+      +'<button id="ws-clear" class="ws-x" type="button" aria-label="مسح" hidden><i class="fa-solid fa-xmark"></i></button>'
+      +'</div></div><div id="ws-sum" class="ws-sum" hidden>'
+      +'<div class="ws-s"><span>عدد الحركات</span><b id="ws-cnt">0</b></div>'
+      +'<div class="ws-s in"><span>إجمالي الدخل</span><b id="ws-inc">0</b></div>'
+      +'<div class="ws-s ex"><span>إجمالي المصاريف</span><b id="ws-exp">0</b></div>'
+      +'<div class="ws-s nt"><span>الصافي</span><b id="ws-net">0</b></div>'
+      +'</div></div><div id="ws-body" class="ws-body"></div>';
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -1695,25 +1706,27 @@ html[data-look="winter"] .ys-empty{color:#6f8fa9}
 </script>
 <style>
 /* ===== البحث في المحفظة (تجريبي) ===== */
-.ws-sheet{position:fixed;inset:0;z-index:9995;display:flex;flex-direction:column;background:linear-gradient(180deg,#fbf7fe 0%,#f4eefb 100%);font-family:Cairo,system-ui,sans-serif;color:#3b2a44}
+.ws-sheet{position:fixed;inset:0;z-index:9995;display:flex;flex-direction:column;background:linear-gradient(180deg,#fdf9ff 0%,#f3ecfa 100%);font-family:Cairo,system-ui,sans-serif;color:#3b2a44}
 .ws-sheet[hidden]{display:none}
-.ws-top{padding:12px 12px 9px;background:rgba(255,255,255,.92);box-shadow:0 8px 20px -18px rgba(90,60,110,.9);flex:0 0 auto}
-.ws-bar{display:flex;align-items:center;gap:7px}
-.ws-ic{color:#8a7a99;font-size:13px;flex:0 0 auto}
-.ws-input{flex:1 1 auto;min-width:0;border:0;outline:0;background:#f3eef8;border-radius:14px;padding:11px 12px;font:700 14px Cairo,system-ui,sans-serif;color:#3b2a44}
+.ws-top{padding:10px 12px 9px;background:rgba(255,255,255,.95);box-shadow:0 10px 26px -22px rgba(90,60,110,.95);flex:0 0 auto}
+.ws-bar{display:flex;align-items:center;gap:8px}
+.ws-back{width:40px;height:40px;border:0;border-radius:12px;background:#f3eef8;color:#6b4f7d;font-size:14px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;padding:0}
+.ws-field{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:7px;background:#f3eef8;border-radius:14px;padding:0 11px;height:44px}
+.ws-ic{color:#a294ae;font-size:13px;flex:0 0 auto}
+.ws-input{flex:1 1 auto;min-width:0;border:0;outline:0;background:transparent;padding:0;font:700 14px Cairo,system-ui,sans-serif;color:#3b2a44;height:44px}
 .ws-input::placeholder{color:#a294ae;font-weight:600}
-.ws-x{border:0;background:#f3eef8;color:#7b6a8a;width:38px;height:38px;border-radius:12px;font-size:14px;line-height:1;flex:0 0 auto}
-.ws-close{border:0;background:#efe6f6;color:#6b4f7d;border-radius:12px;padding:10px 11px;font:800 12.5px Cairo,system-ui,sans-serif;flex:0 0 auto}
+.ws-x{width:26px;height:26px;border:0;border-radius:9px;background:#e6ddf1;color:#6b4f7d;font-size:11px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;padding:0}
+.ws-x[hidden]{display:none}
 .ws-sum{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:9px}
 .ws-sum[hidden]{display:none}
-.ws-s{background:#fff;border-radius:12px;padding:7px 10px;display:flex;align-items:center;justify-content:space-between;gap:6px;box-shadow:0 4px 12px -12px rgba(90,60,110,.9)}
+.ws-s{background:#fff;border-radius:12px;padding:8px 10px;display:flex;align-items:center;justify-content:space-between;gap:6px;box-shadow:0 4px 14px -13px rgba(90,60,110,.95)}
 .ws-s span{font-size:11px;font-weight:700;color:#7b6a8a}
-.ws-s b{font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;color:#3b2a44}
+.ws-s b{font-size:13.5px;font-weight:800;font-variant-numeric:tabular-nums;color:#3b2a44}
 .ws-s.in b{color:#0f766e}
 .ws-s.ex b{color:#be123c}
-.ws-body{flex:1 1 auto;overflow-y:auto;padding:10px 12px 26px;-webkit-overflow-scrolling:touch}
+.ws-body{flex:1 1 auto;overflow-y:auto;padding:11px 12px 26px;-webkit-overflow-scrolling:touch}
 .ws-hint{text-align:center;color:#8a7a99;font-size:13px;font-weight:700;padding:26px 10px;line-height:1.9}
-.ws-row{background:#fff;border-radius:14px;padding:9px 11px;margin-bottom:7px;box-shadow:0 6px 16px -16px rgba(90,60,110,.9)}
+.ws-row{background:#fff;border-radius:14px;padding:9px 11px;margin-bottom:7px;box-shadow:0 6px 18px -17px rgba(90,60,110,.95)}
 .ws-r1{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .ws-d{font-size:11px;font-weight:700;color:#8a7a99;font-variant-numeric:tabular-nums}
 .ws-cat{font-size:11px;font-weight:700;color:#6b4f7d;background:#f3eef8;border-radius:9px;padding:2px 7px;white-space:nowrap}
@@ -1724,17 +1737,18 @@ html[data-look="winter"] .ys-empty{color:#6f8fa9}
 .ws-amt.ex{color:#be123c}
 .ws-amt.ms{color:#8a7a99;letter-spacing:2px}
 .ws-u{font-size:10px;font-weight:700;opacity:.75}
-html[data-look="winter"] .ws-sheet{background:linear-gradient(180deg,#f8fdff,#e8f4ff)}
-html[data-look="winter"] .ws-top{background:rgba(255,255,255,.88)}
-html[data-look="winter"] .ws-input{background:#eef6ff;color:#16394f}
+html[data-look="winter"] .ws-sheet{background:linear-gradient(180deg,#fbfeff,#e7f3ff)}
+html[data-look="winter"] .ws-top{background:rgba(255,255,255,.92)}
+html[data-look="winter"] .ws-back{background:#eef6ff;color:#3f6d8e}
+html[data-look="winter"] .ws-field{background:#eef6ff}
+html[data-look="winter"] .ws-input{color:#16394f}
 html[data-look="winter"] .ws-input::placeholder{color:#7f9db5}
-html[data-look="winter"] .ws-x{background:#eef6ff;color:#4c6d8c}
-html[data-look="winter"] .ws-close{background:#dcecfb;color:#26506e}
-html[data-look="winter"] .ws-ic{color:#5b7d99}
-html[data-look="winter"] .ws-s{background:#fff;box-shadow:0 4px 12px -12px rgba(60,110,150,.9)}
+html[data-look="winter"] .ws-ic{color:#7f9db5}
+html[data-look="winter"] .ws-x{background:#dcecfb;color:#3f6d8e}
+html[data-look="winter"] .ws-s{background:#fff;box-shadow:0 4px 14px -13px rgba(60,110,150,.95)}
 html[data-look="winter"] .ws-s span{color:#5b7d99}
 html[data-look="winter"] .ws-s b{color:#16394f}
-html[data-look="winter"] .ws-row{background:#fff;box-shadow:0 6px 16px -16px rgba(60,110,150,.9)}
+html[data-look="winter"] .ws-row{background:#fff;box-shadow:0 6px 18px -17px rgba(60,110,150,.95)}
 html[data-look="winter"] .ws-d{color:#6f8fa9}
 html[data-look="winter"] .ws-cat{background:#eef6ff;color:#37668f}
 html[data-look="winter"] .ws-desc{color:#16394f}
@@ -1783,6 +1797,7 @@ html[data-look="winter"] .ws-hint{color:#6f8fa9}
     if(!sheet)return;
     var body=document.getElementById('ws-body'),sum=document.getElementById('ws-sum');
     var term=norm(q.value);
+    var cb=document.getElementById('ws-clear');if(cb)cb.hidden=!q.value;
     if(!term){sum.hidden=true;body.innerHTML='<div class="ws-hint">اكتب اسم عميل أو كلمة من الوصف أو اسم التصنيف<br>والبحث بيجيب كل الحركات في كل الشهور</div>';return}
     var h=hid(),m=[];
     read().forEach(function(t){if(!t)return;if(hay(t).indexOf(term)>-1)m.push(t)});
