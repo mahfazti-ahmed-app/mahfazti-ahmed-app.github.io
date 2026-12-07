@@ -680,20 +680,17 @@ button.btn-press:active{transform:scale(.96)}
             const items = readDetailRows();
             let amount = parseFloat(amountInput.value);
             if (items.length) amount = Math.round(items.reduce((a, x) => a + x.amount, 0) * 100) / 100;
-            let description = descInput.value.trim();
-            if (!description && items.length) description = items.map(x => x.text).filter(Boolean).join('، ') || (currentType === 'income' ? 'دخل' : 'مصروف');
             const category = categoryInput.value;
             const date = dateInput.value || getTodayString();
+            let description = descInput.value.trim();
+            if (!description) {
+                const firstBand = items.map(x => String(x.text || '').trim()).filter(Boolean)[0];
+                description = firstBand || category || (currentType === 'income' ? 'دخل' : 'مصروف');
+            }
 
             if (isNaN(amount) || amount <= 0) {
                 showToast('يرجى إدخال مبلغ صحيح أكبر من الصفر', 'error');
                 amountInput.focus();
-                return;
-            }
-
-            if (!description) {
-                showToast('يرجى كتابة وصف للعملية', 'error');
-                descInput.focus();
                 return;
             }
 
@@ -1894,4 +1891,4 @@ html[data-look="winter"] .ws-mrow.tot{background:#eaf4fc}
   window.closeWalletSearch=close;
 })();
 </script></body>
-    </html>
+                </html>
