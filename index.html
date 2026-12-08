@@ -1890,5 +1890,48 @@ html[data-look="winter"] .ws-mrow.tot{background:#eaf4fc}
   window.openWalletSearch=function(){build();sheet.hidden=false;document.documentElement.style.overflow='hidden';q.value='';run();setTimeout(function(){try{q.focus()}catch(e){}},120)};
   window.closeWalletSearch=close;
 })();
+</script><script>
+/* زر الرجوع (أندرويد): يقفل اللي مفتوح جوه المحفظة بدل الخروج منها.
+   بيستخدم history.pushState عشان يستقبل نفس حدث الرجوع سواء جه من الزرار أو من سحب الحافة. */
+(function(){
+  var pushed=false, cleaning=false;
+  function shown(el){return !!el && !el.hidden && !el.classList.contains('hidden') && el.getBoundingClientRect().height>0}
+  function layers(){
+    var L=[];
+    var ws=document.getElementById('wsSheet');
+    if(shown(ws))L.push(function(){try{window.closeWalletSearch()}catch(e){}});
+    var ms=document.getElementById('msheet');
+    if(shown(ms))L.push(function(){try{ms.hidden=true}catch(e){}});
+    var ts=document.getElementById('tsheet');
+    if(shown(ts))L.push(function(){try{ts.hidden=true}catch(e){}});
+    var im=document.getElementById('install-modal');
+    if(shown(im))L.push(function(){try{closeInstallModal()}catch(e){}});
+    var dm=document.getElementById('delete-modal');
+    if(shown(dm))L.push(function(){try{closeDeleteModal()}catch(e){}});
+    var cp=document.getElementById('cp');
+    if(shown(cp))L.push(function(){try{var x=document.getElementById('cx');if(x)x.click()}catch(e){}});
+    var ys=document.getElementById('ys-panel');
+    if(shown(ys))L.push(function(){try{window.toggleYearSummary()}catch(e){}});
+    var db=document.getElementById('details-box');
+    if(shown(db))L.push(function(){try{toggleDetails(false)}catch(e){}});
+    try{if(typeof editingId!=='undefined'&&editingId)L.push(function(){try{cancelEdit()}catch(e){}})}catch(e){}
+    return L;
+  }
+  function sync(){
+    if(cleaning)return;
+    var open=layers().length>0;
+    if(open&&!pushed){try{history.pushState({mzBack:1},'');pushed=true}catch(e){}}
+    else if(!open&&pushed){pushed=false;cleaning=true;try{history.back()}catch(e){cleaning=false}}
+  }
+  addEventListener('popstate',function(){
+    if(cleaning){cleaning=false;return}
+    pushed=false;
+    var L=layers();
+    if(!L.length)return;
+    try{L[0]()}catch(e){}
+    if(layers().length>0){try{history.pushState({mzBack:1},'');pushed=true}catch(e){}}
+  });
+  setInterval(sync,180);
+})();
 </script></body>
-                </html>
+    </html>
