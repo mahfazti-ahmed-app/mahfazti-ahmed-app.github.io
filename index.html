@@ -628,7 +628,6 @@ button.btn-press:active{transform:scale(.96)}
         }
         function cancelEdit() {
             editingId = null;
-            try{window.__fromSearch=null}catch(e){}
             document.getElementById('amount').value = '';
             document.getElementById('description').value = '';
             resetDetails();
@@ -1889,7 +1888,7 @@ html[data-look="winter"] .ws-mrow.tot{background:#eaf4fc}
     body.innerHTML=out;
   }
   function close(){if(sheet){sheet.hidden=true}document.documentElement.style.overflow=''}
-  window.openWalletSearch=function(){build();sheet.hidden=false;document.documentElement.style.overflow='hidden';q.value='';run();setTimeout(function(){try{q.focus()}catch(e){}},120)};
+  window.openWalletSearch=function(){window.__fromSearch=null;build();sheet.hidden=false;document.documentElement.style.overflow='hidden';q.value='';run();setTimeout(function(){try{q.focus()}catch(e){}},120)};
   window.closeWalletSearch=close;
   window.openFromSearch=function(id){
     var qv=q?q.value:'',top=0;
