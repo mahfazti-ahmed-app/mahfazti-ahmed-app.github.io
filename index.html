@@ -1891,10 +1891,11 @@ html[data-look="winter"] .ws-mrow.tot{background:#eaf4fc}
   window.closeWalletSearch=close;
 })();
 </script><script>
-/* زر الرجوع (أندرويد): يقفل اللي مفتوح جوه المحفظة بدل الخروج منها.
+/* زر الرجوع (أندرويد): بيقفل اللي مفتوح جوه المحفظة، ولو مفيش حاجة مفتوحة بيمتص الرجوع
+   عشان التطبيق مايخرجش. الخروج بيبقى من زرار الهوم.
    بيستخدم history.pushState عشان يستقبل نفس حدث الرجوع سواء جه من الزرار أو من سحب الحافة. */
 (function(){
-  var pushed=false, cleaning=false;
+  var pushed=false;
   function shown(el){return !!el && !el.hidden && !el.classList.contains('hidden') && el.getBoundingClientRect().height>0}
   function layers(){
     var L=[];
@@ -1917,21 +1918,18 @@ html[data-look="winter"] .ws-mrow.tot{background:#eaf4fc}
     try{if(typeof editingId!=='undefined'&&editingId)L.push(function(){try{cancelEdit()}catch(e){}})}catch(e){}
     return L;
   }
-  function sync(){
-    if(cleaning)return;
-    var open=layers().length>0;
-    if(open&&!pushed){try{history.pushState({mzBack:1},'');pushed=true}catch(e){}}
-    else if(!open&&pushed){pushed=false;cleaning=true;try{history.back()}catch(e){cleaning=false}}
+  function ensure(){
+    if(pushed)return;
+    try{history.pushState({mzBack:1},'');pushed=true}catch(e){}
   }
   addEventListener('popstate',function(){
-    if(cleaning){cleaning=false;return}
     pushed=false;
     var L=layers();
-    if(!L.length)return;
-    try{L[0]()}catch(e){}
-    if(layers().length>0){try{history.pushState({mzBack:1},'');pushed=true}catch(e){}}
+    if(L.length){try{L[0]()}catch(e){}}
+    ensure();
   });
-  setInterval(sync,180);
+  ensure();
+  setInterval(ensure,500);
 })();
 </script></body>
     </html>
