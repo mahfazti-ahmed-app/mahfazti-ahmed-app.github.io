@@ -601,6 +601,7 @@ button.btn-press:active{transform:scale(.96)}
         function startEdit(id) {
             const t = transactions.find(x => x.id === id);
             if (!t) return;
+            try{if(window.__fromSearch && String(window.__fromSearch.id)!==String(id)) window.__fromSearch=null}catch(e){}
             editingId = id;
             resetDetails();
             setTransactionType(t.type);
@@ -627,6 +628,7 @@ button.btn-press:active{transform:scale(.96)}
         }
         function cancelEdit() {
             editingId = null;
+            try{window.__fromSearch=null}catch(e){}
             document.getElementById('amount').value = '';
             document.getElementById('description').value = '';
             resetDetails();
@@ -1890,9 +1892,27 @@ html[data-look="winter"] .ws-mrow.tot{background:#eaf4fc}
   window.openWalletSearch=function(){build();sheet.hidden=false;document.documentElement.style.overflow='hidden';q.value='';run();setTimeout(function(){try{q.focus()}catch(e){}},120)};
   window.closeWalletSearch=close;
   window.openFromSearch=function(id){
-    var go=function(){try{startEdit(String(id))}catch(e){}};
+    var qv=q?q.value:'',top=0;
+    try{var bd=document.getElementById('ws-body');if(bd)top=bd.scrollTop}catch(e){}
+    var go=function(){
+      try{window.__fromSearch={q:qv,top:top,id:String(id)}}catch(e){}
+      try{startEdit(String(id))}catch(e){}
+    };
     try{close()}catch(e){}
     setTimeout(go,90);
+  };
+  window.backToSearch=function(){
+    var st=window.__fromSearch;if(!st)return false;
+    window.__fromSearch=null;
+    try{if(typeof editingId!=='undefined'&&editingId)cancelEdit()}catch(e){}
+    try{var db=document.getElementById('details-box');if(db&&!db.classList.contains('hidden'))toggleDetails(false)}catch(e){}
+    build();sheet.hidden=false;document.documentElement.style.overflow='hidden';
+    if(q)q.value=st.q||'';
+    run();
+    var top=st.top||0;
+    try{var bd=document.getElementById('ws-body');if(bd)bd.scrollTop=top}catch(e){}
+    setTimeout(function(){try{var bd=document.getElementById('ws-body');if(bd&&Math.abs(bd.scrollTop-top)>4)bd.scrollTop=top}catch(e){}},260);
+    return true;
   };
 })();
 </script><script>
@@ -1927,8 +1947,18 @@ html[data-look="winter"] .ws-mrow.tot{background:#eaf4fc}
     if(pushed)return;
     try{history.pushState({mzBack:1},'');pushed=true}catch(e){}
   }
+  function onlyEditOpen(){
+    var ids=['wsSheet','msheet','tsheet','install-modal','delete-modal','cp','ys-panel'];
+    for(var i=0;i<ids.length;i++){if(shown(document.getElementById(ids[i])))return false}
+    return true;
+  }
   addEventListener('popstate',function(){
     pushed=false;
+    if(window.__fromSearch&&onlyEditOpen()){
+      var ok=false;
+      try{ok=window.backToSearch()}catch(e){}
+      if(ok){ensure();return}
+    }
     var L=layers();
     if(L.length){try{L[0]()}catch(e){}}
     ensure();
@@ -1937,4 +1967,4 @@ html[data-look="winter"] .ws-mrow.tot{background:#eaf4fc}
   setInterval(ensure,500);
 })();
 </script></body>
-    </html>
+                </html>
