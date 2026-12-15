@@ -312,6 +312,7 @@ button.btn-press:active{transform:scale(.96)}
                             <div class="relative">
                                 <select id="category" class="w-full appearance-none bg-slate-50 border-2 border-slate-200 focus:border-slate-900 focus:bg-white rounded-2xl py-3 px-4 text-sm font-bold text-slate-800 outline-none transition">
                                     <option value="مصاريف البيت">🏠 مصاريف البيت</option>
+                                    <option value="بيت تحت">🏠 بيت تحت</option>
                                     <option value="مصاريف المكتب">🏢 مصاريف المكتب</option>
                                     <option value="مصاريف الأولاد">🧒 مصاريف الأولاد</option>
                                     <option value="طعام وشراب">🍔 طعام وشراب</option>
@@ -492,6 +493,7 @@ button.btn-press:active{transform:scale(.96)}
             'عمل/أتعاب': { icon: '💼', bg: 'bg-emerald-100', text: 'text-emerald-700' },
             'أخرى': { icon: '📌', bg: 'bg-slate-200', text: 'text-slate-700' },
             'مصاريف البيت': { icon: '🏠', bg: 'bg-indigo-100', text: 'text-indigo-700' },
+            'بيت تحت': { icon: '🏠', bg: 'bg-indigo-100', text: 'text-indigo-700' },
             'مصاريف المكتب': { icon: '🏢', bg: 'bg-sky-100', text: 'text-sky-700' },
             'مصاريف الأولاد': { icon: '🧒', bg: 'bg-teal-100', text: 'text-teal-700' },
             'صيانة': { icon: '🔧', bg: 'bg-stone-200', text: 'text-stone-700' },
@@ -1655,7 +1657,7 @@ html[data-look="winter"] .ys-empty{color:#6f8fa9}
 /* ملخص السنة (تجريبي) - قراءة فقط، مفيش أي تغيير في البيانات */
 (function(){
   var K='my_arabic_wallet_transactions_v1';
-  var IC={'مصاريف البيت':'🏠','مصاريف المكتب':'🏢','مصاريف الأولاد':'🧒','طعام وشراب':'🍔','مواصلات':'🚕','فواتير':'🧾','مصاريف شخصية':'🛍️','صيانة':'🔧','صحة':'💊','تعليم':'🎓','ضرائب ورسوم':'🏛️','هدايا':'🎁','أقساط وقروض':'💳','عمل/أتعاب':'💼','أخرى':'📌'};
+  var IC={'مصاريف البيت':'🏠','بيت تحت':'🏠','مصاريف المكتب':'🏢','مصاريف الأولاد':'🧒','طعام وشراب':'🍔','مواصلات':'🚕','فواتير':'🧾','مصاريف شخصية':'🛍️','صيانة':'🔧','صحة':'💊','تعليم':'🎓','ضرائب ورسوم':'🏛️','هدايا':'🎁','أقساط وقروض':'💳','عمل/أتعاب':'💼','أخرى':'📌'};
   var isOpen=false;
   function esc(t){return String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
   function num(n){return n.toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2})}
@@ -1782,7 +1784,7 @@ html[data-look="winter"] .ws-mrow.tot{background:#eaf4fc}
 /* البحث في المحفظة - بند الطرف (تجريبي) - قراءة فقط */
 (function(){
   var K='my_arabic_wallet_transactions_v1';
-  var IC={'مصاريف البيت':'🏠','مصاريف المكتب':'🏢','مصاريف الأولاد':'🧒','طعام وشراب':'🍔','مواصلات':'🚕','فواتير':'🧾','مصاريف شخصية':'🛍️','صيانة':'🔧','صحة':'💊','تعليم':'🎓','ضرائب ورسوم':'🏛️','هدايا':'🎁','أقساط وقروض':'💳','عمل/أتعاب':'💼','أخرى':'📌'};
+  var IC={'مصاريف البيت':'🏠','بيت تحت':'🏠','مصاريف المكتب':'🏢','مصاريف الأولاد':'🧒','طعام وشراب':'🍔','مواصلات':'🚕','فواتير':'🧾','مصاريف شخصية':'🛍️','صيانة':'🔧','صحة':'💊','تعليم':'🎓','ضرائب ورسوم':'🏛️','هدايا':'🎁','أقساط وقروض':'💳','عمل/أتعاب':'💼','أخرى':'📌'};
   var sheet=null,q=null;
   function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
   function norm(s){return String(s==null?'':s).toLowerCase()
