@@ -338,7 +338,7 @@ button.btn-press:active{transform:scale(.96)}
                                 <label for="date" class="text-xs font-bold text-slate-600">التاريخ</label>
                                 <button type="button" onclick="resetToToday()" class="text-[11px] font-bold text-emerald-600 hover:underline">تاريخ اليوم</button>
                             </div>
-                            <input type="date" id="date" required
+                            <input type="date" id="date" required onchange="try{document.getElementById('date').removeAttribute('data-auto')}catch(e){}"
                                 class="w-full bg-slate-50 border-2 border-slate-200 focus:border-slate-900 focus:bg-white rounded-2xl py-2.5 px-3 text-sm font-bold text-slate-800 outline-none transition">
                         </div>
                     </div>
@@ -532,8 +532,22 @@ button.btn-press:active{transform:scale(.96)}
 
         // تثبيت التاريخ على اليوم الحالي
         function resetToToday() {
-            document.getElementById('date').value = getTodayString();
+            const d = document.getElementById('date');
+            d.value = getTodayString();
+            d.setAttribute('data-auto', d.value);
         }
+
+        // لو التطبيق فاضل مفتوح وعبر نص الليل، التاريخ يتبع اليوم الجديد
+        function refreshTodayIfNewDay() {
+            const d = document.getElementById('date');
+            if (!d) return;
+            if (d.getAttribute('data-auto') && d.value !== getTodayString()) {
+                d.value = getTodayString();
+                d.setAttribute('data-auto', d.value);
+            }
+        }
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) refreshTodayIfNewDay(); });
+        setInterval(refreshTodayIfNewDay, 60000);
 
         // عرض تاريخ اليوم بالعربية في الشريط العلوي
         function updateHeaderDate() {
@@ -733,7 +747,7 @@ button.btn-press:active{transform:scale(.96)}
             descInput.value = '';
             resetDetails();
             
-            showToast(currentType === 'expense' ? 'تم تسجيل المصروف بنجاح' : 'تم تسجيل الدخل بنجاح', 'success');
+            showToast((currentType === 'expense' ? 'تم تسجيل المصروف بنجاح' : 'تم تسجيل الدخل بنجاح') + (date !== getTodayString() ? ' — بتاريخ ' + date : ''), 'success');
         }
 
         // ==========================================
@@ -1733,6 +1747,8 @@ html[data-look="winter"] .ys-empty{color:#6f8fa9}
 .ws-s.ex b{color:#be123c}
 .ws-body{flex:1 1 auto;overflow-y:auto;padding:11px 12px 26px;-webkit-overflow-scrolling:touch}
 .ws-hint{text-align:center;color:#8a7a99;font-size:13px;font-weight:700;padding:26px 10px;line-height:1.9}
+.ws-last{margin:6px 4px 0;background:#fff;border-radius:12px;padding:9px 11px;font-size:11.5px;font-weight:700;color:#6b4f7d;line-height:1.8;box-shadow:0 4px 14px -13px rgba(90,60,110,.95)}
+.ws-last b{color:#3b2a44}
 .ws-row{background:#fff;border-radius:14px;padding:9px 11px;margin-bottom:7px;cursor:pointer;-webkit-tap-highlight-color:transparent;box-shadow:0 6px 18px -17px rgba(90,60,110,.95)}
 .ws-r1{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .ws-d{font-size:11px;font-weight:700;color:#8a7a99;font-variant-numeric:tabular-nums}
@@ -1821,11 +1837,18 @@ html[data-look="winter"] .ws-mrow.tot{background:#eaf4fc}
     d.querySelector('#ws-close').addEventListener('click',close);
     sheet=d;return d;
   }
+  function lastSaved(){
+    var all=read().filter(function(t){return t&&t.date});
+    if(!all.length)return '';
+    all.sort(function(a,b){return String(b.date).localeCompare(String(a.date))||((b.createdAt||0)-(a.createdAt||0))});
+    var t=all[0];
+    return '<div class="ws-last">آخر حركة محفوظة عندك: <b>'+esc(t.description||'')+'</b> — '+esc(d2(t.date))+' — '+num(Math.abs(parseFloat(t.amount)||0))+' ج.م ('+(t.type==='income'?'دخل':'مصروف')+')</div>';
+  }
   function rowHTML(m){
     var t=m.t,h=hid(),isIn=t.type==='income';
     var a=(isIn&&h)?'••••':num(Math.round(m.amt*100)/100);
     var title=m.item?m.item.text:(t.description||'');
-    var from=m.item?('<div class="ws-from"><em>من حركة:</em> '+esc(t.description||'')+'</div>'):'';
+    var from=m.item?('<div class="ws-from"><em>من حركة:</em> '+esc(t.description||'')+'</div>'):(m.byDesc?('<div class="ws-from"><em>من الوصف:</em> الحركة كلها محسوبة</div>'):'');
     return '<div class="ws-row" onclick="openFromSearch(\''+esc(String(t.id))+'\')"><div class="ws-r1"><span class="ws-d">'+esc(d2(t.date))+'</span><span class="ws-cat">'+(IC[t.category]||'•')+' '+esc(t.category||'أخرى')+'</span></div>'
       +'<div class="ws-r2"><span class="ws-band">'+esc(title)+'</span><b class="ws-amt '+(isIn?(h?'ms':'in'):'ex')+'">'+a+' <span class="ws-u">ج.م</span></b></div>'+from+'</div>';
   }
@@ -1834,7 +1857,7 @@ html[data-look="winter"] .ws-mrow.tot{background:#eaf4fc}
     var body=document.getElementById('ws-body'),sum=document.getElementById('ws-sum');
     var cb=document.getElementById('ws-clear');if(cb)cb.hidden=!q.value;
     var term=norm(q.value);
-    if(!term){sum.hidden=true;body.innerHTML='<div class="ws-hint">اكتب اسم عميل أو كلمة من بند<br>والبحث بيجيب بنود الحركات في كل الشهور</div>';return}
+    if(!term){sum.hidden=true;body.innerHTML='<div class="ws-hint">اكتب اسم عميل أو كلمة من بند<br>والبحث بيجيب بنود الحركات في كل الشهور</div>'+lastSaved();return}
     var h=hid(),pri=[],sec=[];
     read().forEach(function(t){
       if(!t)return;
@@ -1845,7 +1868,7 @@ html[data-look="winter"] .ws-mrow.tot{background:#eaf4fc}
         items.forEach(function(it){
           if(norm(it.text).indexOf(term)>-1){hit=true;pri.push({t:t,item:it,amt:Math.abs(parseFloat(it.amount)||0)})}
         });
-        if(!hit&&((ds.indexOf(term)>-1)||(ct.indexOf(term)>-1)))sec.push({t:t,amt:amt(t)});
+        if(!hit&&((ds.indexOf(term)>-1)||(ct.indexOf(term)>-1)))pri.push({t:t,item:null,amt:amt(t),byDesc:true});
       }else{
         if((ds.indexOf(term)>-1)||(ct.indexOf(term)>-1))pri.push({t:t,item:null,amt:amt(t)});
       }
